@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CanopyWatch — Global Deforestation Map &amp; Petitions</title>
+  <meta name="description" content="Find where deforestation is happening on Earth, sign petitions to stop tree cutting around the world, and report new deforestation issues in one place." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Announcement Strip -->
+  <div class="top-banner" role="region" aria-label="Global Action Summary">
+    <div class="container top-banner-inner">
+      <span class="banner-pill">LIVE GLOBAL TRACKER</span>
+      <p class="banner-text">
+        Tracking <strong id="banner-hotspot-count">14</strong> active deforestation hotspots &amp;
+        <strong id="banner-petition-count">16</strong> global petitions to stop tree cutting.
+      </p>
+      <button type="button" class="banner-cta" data-open-report>
+        + Report an Issue
+      </button>
+    </div>
+  </div>
+
+  <!-- Header with Top-Down Menu -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#home" class="brand" data-nav-view="home" aria-label="CanopyWatch Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect width="28" height="28" rx="7" fill="#22C55E" stroke="#111111" stroke-width="2"/>
+            <path d="M14 5L8 14H12L9 20H19L16 14H20L14 5Z" fill="#FACC15" stroke="#111111" stroke-width="1.6" stroke-linejoin="round"/>
+            <line x1="14" y1="20" x2="14" y2="24" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>CanopyWatch</strong>
+          <small>Stop Global Deforestation</small>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        id="mobile-menu-toggle"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+      >
+        <span>Menu</span>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 6H17M3 10H17M3 14H17" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Main Navigation">
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#home" class="nav-link is-active" data-nav-view="home">Home</a>
+          </li>
+
+          <!-- Tab 1: Current Projects (Top-Down Dropdown) -->
+          <li class="nav-item has-dropdown">
+            <button
+              type="button"
+              class="nav-link nav-dropdown-trigger"
+              data-nav-view="projects"
+              aria-expanded="false"
+            >
+              <span>Current Projects</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="top-down-menu" role="menu" aria-label="Current Projects submenu">
+              <a href="#projects" class="dropdown-link" data-nav-view="projects" data-project-filter="all" role="menuitem">
+                <strong>All Active Projects</strong>
+                <span>Explore worldwide forest defense &amp; restoration</span>
+              </a>
+              <a href="#projects" class="dropdown-link" data-nav-view="projects" data-project-filter="Protection" role="menuitem">
+                <strong>Old-Growth Protection</strong>
+                <span>Indigenous corridors &amp; legal injunctions</span>
+              </a>
+              <a href="#projects" class="dropdown-link" data-nav-view="projects" data-project-filter="Reforestation" role="menuitem">
+                <strong>Native Reforestation</strong>
+                <span>Replanting cleared tropical &amp; temperate canopies</span>
+              </a>
+              <a href="#projects" class="dropdown-link" data-nav-view="projects" data-project-filter="Monitoring" role="menuitem">
+                <strong>Satellite &amp; Rapid Response</strong>
+                <span>Real-time canopy alerts &amp; field verification</span>
+              </a>
+            </div>
+          </li>
+
+          <!-- Tab 2: Help (Top-Down Dropdown) -->
+          <li class="nav-item has-dropdown">
+            <button
+              type="button"
+              class="nav-link nav-dropdown-trigger"
+              data-nav-view="help"
+              aria-expanded="false"
+            >
+              <span>Help</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="top-down-menu" role="menu" aria-label="Help submenu">
+              <a href="#petitions-section" class="dropdown-link" data-nav-view="home" data-scroll-target="petitions-section" role="menuitem">
+                <strong>Sign Global Petitions</strong>
+                <span>Add your name to stop tree cutting worldwide</span>
+              </a>
+              <button type="button" class="dropdown-link dropdown-button" data-open-report role="menuitem">
+                <strong>Report Deforestation</strong>
+                <span>Pin a new location &amp; start a petition</span>
+              </button>
+              <a href="#help" class="dropdown-link" data-nav-view="help" role="menuitem">
+                <strong>Action Guide &amp; FAQ</strong>
+                <span>How to verify alerts, organize &amp; help daily</span>
+              </a>
+            </div>
+          </li>
+
+          <!-- Tab 3: About Us (Top-Down Dropdown) -->
+          <li class="nav-item has-dropdown">
+            <button
+              type="button"
+              class="nav-link nav-dropdown-trigger"
+              data-nav-view="about"
+              aria-expanded="false"
+            >
+              <span>About Us</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="top-down-menu" role="menu" aria-label="About Us submenu">
+              <a href="#about" class="dropdown-link" data-nav-view="about" role="menuitem">
+                <strong>Our Mission</strong>
+                <span>Why one unified map &amp; petition hub matters</span>
+              </a>
+              <a href="#about-methodology" class="dropdown-link" data-nav-view="about" data-scroll-target="about-methodology" role="menuitem">
+                <strong>How Data Is Verified</strong>
+                <span>Community alerts &amp; open forest tracking</span>
+              </a>
+              <a href="#about-impact" class="dropdown-link" data-nav-view="about" data-scroll-target="about-impact" role="menuitem">
+                <strong>Global Impact</strong>
+                <span>Signatures, wins &amp; protected hectares</span>
+              </a>
+            </div>
+          </li>
+        </ul>
+
+        <div class="nav-actions">
+          <button type="button" class="btn btn-yellow btn-sm" data-open-report>
+            + Add Deforestation Issue
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HOMEPAGE VIEW ==================== -->
+    <section id="view-home" class="page-view is-active">
+      <!-- Hero Section -->
+      <div class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="hero-badges">
+              <span class="tag tag-green">Global Forest Defense Hub</span>
+              <span class="tag tag-yellow">100% Open &amp; Community-Powered</span>
+            </div>
+            <h1>Find where forests are threatened. Sign petitions to save them.</h1>
+            <p class="hero-lead">
+              CanopyWatch brings every major deforestation hotspot and anti-logging petition on Earth into one easy map. Explore threatened forests worldwide, sign active petitions in seconds, or report a deforestation issue you know about.
+            </p>
+            <div class="hero-cta-row">
+              <a href="#map-explorer" class="btn btn-green">Explore World Map</a>
+              <a href="#petitions-section" class="btn btn-yellow">Browse All Petitions</a>
+              <button type="button" class="btn btn-outline" data-open-report>Report an Issue</button>
+            </div>
+          </div>
+
+          <div class="hero-stats-card">
+            <div class="stats-card-header">
+              <h2>Global Snapshot</h2>
+              <span class="status-dot">Live</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box stat-green">
+                <span class="stat-value" id="stat-signatures">0</span>
+                <span class="stat-label">Total Signatures</span>
+              </div>
+              <div class="stat-box stat-yellow">
+                <span class="stat-value" id="stat-hotspots">0</span>
+                <span class="stat-label">Mapped Hotspots</span>
+              </div>
+              <div class="stat-box stat-white">
+                <span class="stat-value" id="stat-petitions">0</span>
+                <span class="stat-label">Active Petitions</span>
+              </div>
+              <div class="stat-box stat-green-light">
+                <span class="stat-value" id="stat-signed-by-you">0</span>
+                <span class="stat-label">Signed by You</span>
+              </div>
+            </div>
+            <p class="stats-footnote">
+              Every signature and community report is stored immediately in your browser and linked directly to its region on the map.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Global Map Explorer -->
+      <section id="map-explorer" class="section map-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Step 1 — Locate Deforestation</span>
+              <h2>Global Deforestation Map</h2>
+              <p>Click any marker on Earth to inspect forest loss, primary drivers, and the petitions fighting to stop tree cutting there.</p>
+            </div>
+            <div class="map-toolbar">
+              <button type="button" class="btn btn-yellow btn-sm" id="toggle-pick-mode">
+                Pin New Issue on Map
+              </button>
+            </div>
+          </div>
+
+          <!-- Search and Region Filters -->
+          <div class="filter-bar">
+            <div class="search-wrap">
+              <label for="map-search" class="sr-only">Search countries, forests, or drivers</label>
+              <input
+                type="search"
+                id="map-search"
+                placeholder="Search forest, country, or cause (e.g. Amazon, palm oil, Borneo)..."
+              />
+            </div>
+            <div class="filter-pills" id="region-filters" role="group" aria-label="Filter by region">
+              <button type="button" class="pill is-active" data-region="All">All Regions</button>
+              <button type="button" class="pill" data-region="South America">South America</button>
+              <button type="button" class="pill" data-region="Africa">Africa</button>
+              <button type="button" class="pill" data-region="Asia">Asia</button>
+              <button type="button" class="pill" data-region="North America">North America</button>
+              <button type="button" class="pill" data-region="Europe">Europe</button>
+              <button type="button" class="pill" data-region="Oceania">Oceania</button>
+            </div>
+          </div>
+
+          <!-- Map + Selected Hotspot Inspector -->
+          <div class="map-workspace">
+            <div class="map-canvas-card">
+              <div class="map-controls-bar">
+                <div class="map-legend">
+                  <span class="legend-item"><span class="dot dot-critical"></span> Critical Alert</span>
+                  <span class="legend-item"><span class="dot dot-high"></span> High Risk</span>
+                  <span class="legend-item"><span class="dot dot-community"></span> Community Report</span>
+                  <span class="legend-item"><span class="dot dot-protected"></span> Protected / Victory</span>
+                </div>
+                <div class="zoom-controls" aria-label="Map zoom controls">
+                  <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+                  <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
+                  <button type="button" id="zoom-reset" title="Reset view" aria-label="Reset map view">Reset</button>
+                </div>
+              </div>
+
+              <div id="pick-banner" class="pick-mode-banner" hidden>
+                <span><strong>Map Pin Mode Active:</strong> Click anywhere on the map to choose coordinates for your deforestation report.</span>
+                <button type="button" id="cancel-pick-mode" class="btn btn-sm btn-outline">Cancel</button>
+              </div>
+
+              <div class="svg-map-wrapper" id="svg-map-wrapper">
+                <svg
+                  id="world-map-svg"
+                  viewBox="0 0 1000 500"
+                  role="img"
+                  aria-label="Interactive world map of deforestation hotspots"
+                >
+                  <rect x="0" y="0" width="1000" height="500" fill="#FFFFFF" />
+                  <g id="map-grid" class="map-grid"></g>
+                  <g id="map-continents" class="map-continents"></g>
+                  <g id="map-markers" class="map-markers"></g>
+                </svg>
+                <div id="map-tooltip" class="map-tooltip" hidden></div>
+              </div>
+
+              <div class="map-footer-note">
+                <span>Tip: Drag or scroll inside the map to pan &amp; zoom, or click any hotspot pin to view its petitions.</span>
+                <span id="visible-hotspot-count">Showing 14 hotspots</span>
+              </div>
+            </div>
+
+            <!-- Selected Hotspot Detail Panel -->
+            <aside class="hotspot-inspector" id="hotspot-inspector" aria-live="polite">
+              <!-- Populated dynamically by app.js -->
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Global Petitions Directory -->
+      <section id="petitions-section" class="section petitions-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Step 2 — Take Action Worldwide</span>
+              <h2>Global Petitions to Stop Tree Cutting</h2>
+              <p>Every petition to protect forests around the world in one searchable directory. Sign directly or launch a new petition for an unmapped threat.</p>
+            </div>
+            <button type="button" class="btn btn-green" data-open-report>
+              + Start a Petition / Report Issue
+            </button>
+          </div>
+
+          <div class="petitions-controls">
+            <div class="search-wrap">
+              <label for="petition-search" class="sr-only">Search petitions</label>
+              <input
+                type="search"
+                id="petition-search"
+                placeholder="Search petitions by country, forest, or target authority..."
+              />
+            </div>
+            <div class="filter-pills" id="petition-status-filters" role="group" aria-label="Filter petitions by status">
+              <button type="button" class="pill is-active" data-status="All">All Petitions</button>
+              <button type="button" class="pill" data-status="Urgent">Urgent</button>
+              <button type="button" class="pill" data-status="Trending">Trending</button>
+              <button type="button" class="pill" data-status="Near Goal">Near Goal</button>
+              <button type="button" class="pill" data-status="Signed">Signed by You</button>
+              <button type="button" class="pill" data-status="Victory">Victories</button>
+            </div>
+          </div>
+
+          <div class="petitions-grid" id="petitions-grid">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Callout Banner for Reporting -->
+      <section class="section callout-section">
+        <div class="container callout-box">
+          <div>
+            <span class="tag tag-yellow">Know about local tree cutting?</span>
+            <h2>Add a Deforestation Issue to the Map</h2>
+            <p>
+              If logging, land clearing, or forest burning is happening near you or in a region missing from our map, add it in under a minute. You can attach a petition immediately so people worldwide can sign and help.
+            </p>
+          </div>
+          <div class="callout-actions">
+            <button type="button" class="btn btn-green btn-lg" data-open-report>Report an Issue Now</button>
+            <button type="button" class="btn btn-outline btn-lg" data-nav-view="help">Learn How to Help</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== CURRENT PROJECTS VIEW ==================== -->
+    <section id="view-projects" class="page-view" hidden>
+      <div class="container section">
+        <div class="subpage-header">
+          <span class="eyebrow">Active Global Initiatives</span>
+          <h1>Current Projects</h1>
+          <p class="subpage-lead">
+            Beyond petitions, CanopyWatch tracks active forest protection, indigenous land stewardship, satellite rapid-response units, and native reforestation projects worldwide.
+          </p>
+        </div>
+
+        <div class="filter-pills project-filter-bar" id="project-category-filters">
+          <button type="button" class="pill is-active" data-project-cat="All">All Categories</button>
+          <button type="button" class="pill" data-project-cat="Protection">Protection</button>
+          <button type="button" class="pill" data-project-cat="Reforestation">Reforestation</button>
+          <button type="button" class="pill" data-project-cat="Monitoring">Monitoring</button>
+        </div>
+
+        <div class="projects-grid" id="projects-grid">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HELP VIEW ==================== -->
+    <section id="view-help" class="page-view" hidden>
+      <div class="container section">
+        <div class="subpage-header">
+          <span class="eyebrow">Action &amp; Support Center</span>
+          <h1>How You Can Help Stop Deforestation</h1>
+          <p class="subpage-lead">
+            Whether you have 30 seconds to sign a petition or local knowledge of illegal logging, here is how you can turn awareness into measurable forest protection.
+          </p>
+        </div>
+
+        <div class="help-cards-grid">
+          <article class="help-card help-card-green">
+            <span class="step-badge">1</span>
+            <h2>Sign &amp; Share Global Petitions</h2>
+            <p>
+              Concentrated signatures give local environmental ministries, timber boards, and corporate buyers unmistakable public pressure. Filter by urgent hotspots and add your name.
+            </p>
+            <button type="button" class="btn btn-yellow" data-nav-view="home" data-scroll-target="petitions-section">
+              Go to Petitions Directory
+            </button>
+          </article>
+
+          <article class="help-card help-card-yellow">
+            <span class="step-badge">2</span>
+            <h2>Report a Deforestation Issue</h2>
+            <p>
+              See illegal clear-cutting, road building in protected woodland, or new forest fires? Drop a pin on our world map, document the cause, and start a petition right away.
+            </p>
+            <button type="button" class="btn btn-green" data-open-report>
+              Report Deforestation Now
+            </button>
+          </article>
+
+          <article class="help-card help-card-white">
+            <span class="step-badge">3</span>
+            <h2>Shift Supply Chains Daily</h2>
+            <p>
+              Check for FSC-certified wood and paper, choose deforestation-free palm oil, coffee, and cocoa, and support indigenous-led land titling organizations in threatened basins.
+            </p>
+            <button type="button" class="btn btn-outline" data-nav-view="projects">
+              View Partner Projects
+            </button>
+          </article>
+        </div>
+
+        <div class="faq-section">
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>How do I add a deforestation issue I know about?</summary>
+              <p>
+                Click <strong>"+ Add Deforestation Issue"</strong> in the top bar (or <strong>"Pin New Issue on Map"</strong> above the world map). You can click directly on the map to place your pin, describe the location and cause, and optionally launch a new petition that appears immediately in the global directory.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>Are my signatures and submitted issues saved?</summary>
+              <p>
+                Yes. All signatures you submit and any deforestation hotspots or petitions you add are persisted locally in your browser's storage so your map pins, signed badges, and totals stay intact across visits.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>How can I find deforestation near a specific country or forest?</summary>
+              <p>
+                Use the <strong>Global Deforestation Map</strong> search bar on the homepage to search by country, ecosystem name, or driver (such as "logging", "soy", "mining", or "Carpathians"), or click any region filter pill.
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary>What happens when a petition reaches its signature goal?</summary>
+              <p>
+                Petitions near their goal are highlighted under the <strong>Near Goal</strong> filter so the community can push them over the finish line. Delivered campaigns that halt cutting are marked as <strong>Victory</strong>.
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABOUT US VIEW ==================== -->
+    <section id="view-about" class="page-view" hidden>
+      <div class="container section">
+        <div class="subpage-header">
+          <span class="eyebrow">Who We Are</span>
+          <h1>About CanopyWatch</h1>
+          <p class="subpage-lead">
+            Deforestation is a global emergency fragmented across thousands of separate news stories and petition sites. CanopyWatch unites them into a single, easy-to-navigate tool.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <h2>Our Mission</h2>
+            <p>
+              Forests regulate Earth's climate, anchor freshwater cycles, and shelter over 80% of terrestrial biodiversity. Yet when a forest is threatened, concerned citizens rarely have one clear place to see <em>where</em> cutting is happening and <em>what petition</em> directly targets that threat.
+            </p>
+            <p>
+              CanopyWatch solves that coordination gap: one transparent world map, one unified petition directory, and an open community reporting desk so no forest loss goes unseen.
+            </p>
+          </div>
+
+          <div class="about-card about-card-tint" id="about-methodology">
+            <h2>How Data &amp; Alerts Work</h2>
+            <ul class="check-list">
+              <li><strong>Spatial Mapping:</strong> Hotspots are plotted using geographic coordinates across six major continental regions.</li>
+              <li><strong>Driver Classification:</strong> Every alert identifies the primary cause—from illegal timber extraction to commodity expansion and infrastructure roads.</li>
+              <li><strong>Community Verification:</strong> Local witnesses can submit new issues directly on the map and attach actionable petitions addressed to ministries, councils, or corporations.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="impact-strip" id="about-impact">
+          <div class="impact-item">
+            <strong id="about-total-hectares">4.8M+ ha</strong>
+            <span>Forest area under active campaign focus</span>
+          </div>
+          <div class="impact-item">
+            <strong id="about-total-petitions">16</strong>
+            <span>Global anti-deforestation petitions hosted</span>
+          </div>
+          <div class="impact-item">
+            <strong>6 Continents</strong>
+            <span>Unified in one searchable interface</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>CanopyWatch</strong>
+        <p>One global map &amp; petition hub to protect Earth's remaining forests.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#home" data-nav-view="home">Home &amp; Map</a>
+        <a href="#projects" data-nav-view="projects">Current Projects</a>
+        <a href="#help" data-nav-view="help">Help</a>
+        <a href="#about" data-nav-view="about">About Us</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SIGN PETITION MODAL ==================== -->
+  <div class="modal-backdrop" id="sign-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sign-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="tag tag-green" id="sign-modal-region">Region</span>
+          <h2 id="sign-modal-title">Sign Petition</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="sign-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p class="modal-subtitle" id="sign-modal-target"></p>
+      <p class="modal-description" id="sign-modal-desc"></p>
+
+      <div class="modal-progress-box">
+        <div class="progress-meta">
+          <strong id="sign-modal-count">0 signatures</strong>
+          <span id="sign-modal-goal">Goal: 0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="sign-modal-bar"></div>
+        </div>
+      </div>
+
+      <form id="sign-petition-form" class="modal-form">
+        <input type="hidden" id="sign-petition-id" />
+        <div class="form-row">
+          <label for="signer-name">Your Full Name <span class="req">*</span></label>
+          <input type="text" id="signer-name" required placeholder="e.g. Maya Lin" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="signer-email">Email Address <span class="req">*</span></label>
+            <input type="email" id="signer-email" required placeholder="you@example.com" />
+          </div>
+          <div class="form-row">
+            <label for="signer-country">Country <span class="req">*</span></label>
+            <input type="text" id="signer-country" required placeholder="e.g. Canada" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="signer-comment">Why this forest matters to you (optional)</label>
+          <textarea id="signer-comment" rows="2" placeholder="Add a short message to decision-makers..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="sign-modal">Cancel</button>
+          <button type="submit" class="btn btn-green">Sign This Petition</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== REPORT DEFORESTATION ISSUE MODAL ==================== -->
+  <div class="modal-backdrop" id="report-modal" hidden role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div>
+          <span class="tag tag-yellow">Community Report &amp; Petition Builder</span>
+          <h2 id="report-modal-title">Report a Deforestation Issue</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="report-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p class="modal-description">
+        Know about illegal logging, land clearing, or threatened woodland? Add it directly to the global map and create a petition so people worldwide can sign to protect it.
+      </p>
+
+      <form id="report-issue-form" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="report-title">Forest / Area Name <span class="req">*</span></label>
+            <input type="text" id="report-title" required placeholder="e.g. Serra do Pardo Corridor" />
+          </div>
+          <div class="form-row">
+            <label for="report-country">Country <span class="req">*</span></label>
+            <input type="text" id="report-country" required placeholder="e.g. Brazil" />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-row">
+            <label for="report-region">World Region <span class="req">*</span></label>
+            <select id="report-region" required>
+              <option value="South America">South America</option>
+              <option value="Africa">Africa</option>
+              <option value="Asia">Asia</option>
+              <option value="North America">North America</option>
+              <option value="Europe">Europe</option>
+              <option value="Oceania">Oceania</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="report-lat">Latitude (-90 to 90) <span class="req">*</span></label>
+            <input type="number" step="0.01" min="-85" max="85" id="report-lat" required value="-5.2" />
+          </div>
+          <div class="form-row">
+            <label for="report-lon">Longitude (-180 to 180) <span class="req">*</span></label>
+            <input type="number" step="0.01" min="-180" max="180" id="report-lon" required value="-52.6" />
+          </div>
+        </div>
+
+        <div class="coord-helper-row">
+          <span>Want to place the pin visually instead?</span>
+          <button type="button" class="btn btn-yellow btn-sm" id="modal-pick-on-map">
+            Pick Coordinates on Map
+          </button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="report-driver">Primary Deforestation Cause <span class="req">*</span></label>
+            <select id="report-driver" required>
+              <option value="Illegal Logging &amp; Timber">Illegal Logging &amp; Timber</option>
+              <option value="Agricultural Clearing &amp; Ranching">Agricultural Clearing &amp; Ranching</option>
+              <option value="Palm Oil &amp; Pulpwood Plantations">Palm Oil &amp; Pulpwood Plantations</option>
+              <option value="Mining &amp; Road Infrastructure">Mining &amp; Road Infrastructure</option>
+              <option value="Wildfires &amp; Land Grabbing">Wildfires &amp; Land Grabbing</option>
+              <option value="Urban &amp; Industrial Expansion">Urban &amp; Industrial Expansion</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="report-severity">Threat Level <span class="req">*</span></label>
+            <select id="report-severity" required>
+              <option value="Critical">Critical (Active Clearing)</option>
+              <option value="High">High (Imminent Threat)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="report-summary">What is happening here? <span class="req">*</span></label>
+          <textarea id="report-summary" rows="2" required placeholder="Describe the trees at risk, recent clearing activity, and why urgent action is needed..."></textarea>
+        </div>
+
+        <fieldset class="petition-fieldset">
+          <legend>Companion Petition Details</legend>
+          <div class="form-row">
+            <label for="report-petition-title">Petition Title <span class="req">*</span></label>
+            <input type="text" id="report-petition-title" required placeholder="e.g. Halt Illegal Logging in Serra do Pardo Immediately" />
+          </div>
+          <div class="form-row-2">
+            <div class="form-row">
+              <label for="report-petition-target">Target Authority / Decision-Maker <span class="req">*</span></label>
+              <input type="text" id="report-petition-target" required placeholder="e.g. Ministry of Environment &amp; Regional Forestry Agency" />
+            </div>
+            <div class="form-row">
+              <label for="report-petition-goal">Signature Goal</label>
+              <input type="number" id="report-petition-goal" min="100" step="100" value="10000" />
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="report-modal">Cancel</button>
+          <button type="submit" class="btn btn-green">Publish Issue &amp; Petition</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
