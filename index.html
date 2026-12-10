@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CanopyWatch — Global Deforestation Map &amp; Petitions</title>
-  <meta name="description" content="Find where deforestation is happening on Earth, sign petitions to stop tree cutting around the world, and report new deforestation issues in one place." />
+  <title>CanopyWatch — AI-Verified Global Deforestation Map, Petitions &amp; ROI Platform</title>
+  <meta name="description" content="Find where deforestation is happening on Earth with Leaflet GIS, verify clearings with our Sentinel-2 spectral AI engine, sign petitions worldwide, and evaluate conservation ROI." />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Top Announcement Strip -->
-  <div class="top-banner" role="region" aria-label="Global Action Summary">
+  <!-- Top System Status Strip -->
+  <div class="top-banner" role="region" aria-label="System &amp; Dataset Status">
     <div class="container top-banner-inner">
-      <span class="banner-pill">LIVE GLOBAL TRACKER</span>
+      <span class="banner-pill" id="backend-status-pill">CONNECTING BACKEND...</span>
       <p class="banner-text">
-        Tracking <strong id="banner-hotspot-count">14</strong> active deforestation hotspots &amp;
-        <strong id="banner-petition-count">16</strong> global petitions to stop tree cutting.
+        Tracking <strong id="banner-hotspot-count">14</strong> cited deforestation hotspots &amp;
+        <strong id="banner-petition-count">16</strong> global petitions (FAO / GFW / Sentinel-2 + community reports).
       </p>
       <button type="button" class="banner-cta" data-open-report>
         + Report an Issue
@@ -35,7 +36,7 @@
         </span>
         <span class="brand-text">
           <strong>CanopyWatch</strong>
-          <small>Stop Global Deforestation</small>
+          <small>GIS + AI Forest Defense</small>
         </span>
       </a>
 
@@ -91,7 +92,41 @@
             </div>
           </li>
 
-          <!-- Tab 2: Help (Top-Down Dropdown) -->
+          <!-- Tab 2: AI Science Lab (Top-Down Dropdown) -->
+          <li class="nav-item has-dropdown">
+            <button
+              type="button"
+              class="nav-link nav-dropdown-trigger"
+              data-nav-view="science"
+              aria-expanded="false"
+            >
+              <span>AI Science Lab</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="top-down-menu" role="menu" aria-label="AI Science Lab submenu">
+              <a href="#science" class="dropdown-link" data-nav-view="science" role="menuitem">
+                <strong>Hypothesis &amp; Spectral Math</strong>
+                <span>NDVI, NBR, NDWI &amp; morphological filtering</span>
+              </a>
+              <a href="#science-benchmark" class="dropdown-link" data-nav-view="science" data-scroll-target="science-benchmark" role="menuitem">
+                <strong>N=150 Benchmark Results</strong>
+                <span>Compare 3 algorithms &amp; confusion matrices</span>
+              </a>
+              <a href="#science-verifier" class="dropdown-link" data-nav-view="science" data-scroll-target="science-verifier" role="menuitem">
+                <strong>Live Patch Verifier</strong>
+                <span>Inspect Sentinel-2 bands &amp; heatmaps</span>
+              </a>
+            </div>
+          </li>
+
+          <!-- Tab 3: Economic ROI -->
+          <li class="nav-item">
+            <a href="#economics" class="nav-link" data-nav-view="economics">Economic ROI</a>
+          </li>
+
+          <!-- Tab 4: Help (Top-Down Dropdown) -->
           <li class="nav-item has-dropdown">
             <button
               type="button"
@@ -120,7 +155,7 @@
             </div>
           </li>
 
-          <!-- Tab 3: About Us (Top-Down Dropdown) -->
+          <!-- Tab 5: About Us (Top-Down Dropdown) -->
           <li class="nav-item has-dropdown">
             <button
               type="button"
@@ -135,16 +170,16 @@
             </button>
             <div class="top-down-menu" role="menu" aria-label="About Us submenu">
               <a href="#about" class="dropdown-link" data-nav-view="about" role="menuitem">
-                <strong>Our Mission</strong>
-                <span>Why one unified map &amp; petition hub matters</span>
+                <strong>Mission &amp; Team Roles</strong>
+                <span>Student A &amp; Student B division &amp; architecture</span>
               </a>
-              <a href="#about-methodology" class="dropdown-link" data-nav-view="about" data-scroll-target="about-methodology" role="menuitem">
-                <strong>How Data Is Verified</strong>
-                <span>Community alerts &amp; open forest tracking</span>
+              <a href="#about-citations" class="dropdown-link" data-nav-view="about" data-scroll-target="about-citations" role="menuitem">
+                <strong>Citations &amp; Responsible AI</strong>
+                <span>FAO, GFW, Sentinel-2 &amp; AI disclosure</span>
               </a>
               <a href="#about-impact" class="dropdown-link" data-nav-view="about" data-scroll-target="about-impact" role="menuitem">
-                <strong>Global Impact</strong>
-                <span>Signatures, wins &amp; protected hectares</span>
+                <strong>Global Impact &amp; Docs</strong>
+                <span>Competition deliverables &amp; metrics</span>
               </a>
             </div>
           </li>
@@ -152,7 +187,7 @@
 
         <div class="nav-actions">
           <button type="button" class="btn btn-yellow btn-sm" data-open-report>
-            + Add Deforestation Issue
+            + Add Issue
           </button>
         </div>
       </nav>
@@ -167,58 +202,58 @@
         <div class="container hero-grid">
           <div class="hero-copy">
             <div class="hero-badges">
-              <span class="tag tag-green">Global Forest Defense Hub</span>
-              <span class="tag tag-yellow">100% Open &amp; Community-Powered</span>
+              <span class="tag tag-green">Leaflet GIS + SQLite Backend</span>
+              <span class="tag tag-yellow">Sentinel-2 Spectral RF Verification</span>
             </div>
-            <h1>Find where forests are threatened. Sign petitions to save them.</h1>
+            <h1>Find where forests are threatened. Verify &amp; sign petitions to save them.</h1>
             <p class="hero-lead">
-              CanopyWatch brings every major deforestation hotspot and anti-logging petition on Earth into one easy map. Explore threatened forests worldwide, sign active petitions in seconds, or report a deforestation issue you know about.
+              CanopyWatch unites global deforestation hotspots, multi-spectral satellite verification, economic ROI modeling, and worldwide anti-logging petitions into one transparent platform.
             </p>
             <div class="hero-cta-row">
-              <a href="#map-explorer" class="btn btn-green">Explore World Map</a>
-              <a href="#petitions-section" class="btn btn-yellow">Browse All Petitions</a>
-              <button type="button" class="btn btn-outline" data-open-report>Report an Issue</button>
+              <a href="#map-explorer" class="btn btn-green">Explore Leaflet Map</a>
+              <a href="#petitions-section" class="btn btn-yellow">Browse Petitions</a>
+              <button type="button" class="btn btn-outline" data-nav-view="science">View AI Benchmark</button>
             </div>
           </div>
 
           <div class="hero-stats-card">
             <div class="stats-card-header">
-              <h2>Global Snapshot</h2>
-              <span class="status-dot">Live</span>
+              <h2>Platform Telemetry</h2>
+              <span class="status-badge" id="db-mode-badge">SQLite DB</span>
             </div>
             <div class="stats-grid">
               <div class="stat-box stat-green">
                 <span class="stat-value" id="stat-signatures">0</span>
-                <span class="stat-label">Total Signatures</span>
+                <span class="stat-label">Petition Signatures</span>
               </div>
               <div class="stat-box stat-yellow">
                 <span class="stat-value" id="stat-hotspots">0</span>
-                <span class="stat-label">Mapped Hotspots</span>
+                <span class="stat-label">Cited Hotspots</span>
               </div>
               <div class="stat-box stat-white">
-                <span class="stat-value" id="stat-petitions">0</span>
-                <span class="stat-label">Active Petitions</span>
+                <span class="stat-value" id="stat-f1-score">--%</span>
+                <span class="stat-label">Spectral RF F1 (N=150)</span>
               </div>
               <div class="stat-box stat-green-light">
                 <span class="stat-value" id="stat-signed-by-you">0</span>
-                <span class="stat-label">Signed by You</span>
+                <span class="stat-label">Signed This Session</span>
               </div>
             </div>
             <p class="stats-footnote">
-              Every signature and community report is stored immediately in your browser and linked directly to its region on the map.
+              Signatures, community alerts, and spectral benchmarks persist in SQLite (`data/canopywatch.db`) with cited FAO, GFW, INPE &amp; SUMAL 2.0 references.
             </p>
           </div>
         </div>
       </div>
 
-      <!-- Interactive Global Map Explorer -->
+      <!-- Interactive Global Map Explorer (Leaflet) -->
       <section id="map-explorer" class="section map-section">
         <div class="container">
           <div class="section-header">
             <div>
-              <span class="eyebrow">Step 1 — Locate Deforestation</span>
-              <h2>Global Deforestation Map</h2>
-              <p>Click any marker on Earth to inspect forest loss, primary drivers, and the petitions fighting to stop tree cutting there.</p>
+              <span class="eyebrow">Step 1 — Locate &amp; Inspect Deforestation</span>
+              <h2>Global Leaflet GIS Deforestation Map</h2>
+              <p>Switch between offline-safe GeoJSON vector layers, street terrain, or satellite imagery + Global Forest Watch tree-cover-loss tiles. Click any marker to inspect its citation, AI spectral check, and petitions.</p>
             </div>
             <div class="map-toolbar">
               <button type="button" class="btn btn-yellow btn-sm" id="toggle-pick-mode">
@@ -234,7 +269,7 @@
               <input
                 type="search"
                 id="map-search"
-                placeholder="Search forest, country, or cause (e.g. Amazon, palm oil, Borneo)..."
+                placeholder="Search forest, country, biome, or cause (e.g. Carpathians, palm oil)..."
               />
             </div>
             <div class="filter-pills" id="region-filters" role="group" aria-label="Filter by region">
@@ -256,37 +291,26 @@
                   <span class="legend-item"><span class="dot dot-critical"></span> Critical Alert</span>
                   <span class="legend-item"><span class="dot dot-high"></span> High Risk</span>
                   <span class="legend-item"><span class="dot dot-community"></span> Community Report</span>
-                  <span class="legend-item"><span class="dot dot-protected"></span> Protected / Victory</span>
+                  <span class="legend-item"><span class="dot dot-protected"></span> Protected</span>
                 </div>
-                <div class="zoom-controls" aria-label="Map zoom controls">
-                  <button type="button" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-                  <button type="button" id="zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
-                  <button type="button" id="zoom-reset" title="Reset view" aria-label="Reset map view">Reset</button>
+                <div class="layer-controls" id="map-layer-switcher" role="group" aria-label="GIS Base Layers">
+                  <button type="button" class="pill pill-xs is-active" data-map-layer="vector">Vector GIS</button>
+                  <button type="button" class="pill pill-xs" data-map-layer="osm">Street / OSM</button>
+                  <button type="button" class="pill pill-xs" data-map-layer="satellite">Satellite + GFW Loss</button>
                 </div>
               </div>
 
               <div id="pick-banner" class="pick-mode-banner" hidden>
-                <span><strong>Map Pin Mode Active:</strong> Click anywhere on the map to choose coordinates for your deforestation report.</span>
+                <span><strong>Map Pin Mode Active:</strong> Click anywhere on the Leaflet map to choose coordinates for your deforestation report.</span>
                 <button type="button" id="cancel-pick-mode" class="btn btn-sm btn-outline">Cancel</button>
               </div>
 
-              <div class="svg-map-wrapper" id="svg-map-wrapper">
-                <svg
-                  id="world-map-svg"
-                  viewBox="0 0 1000 500"
-                  role="img"
-                  aria-label="Interactive world map of deforestation hotspots"
-                >
-                  <rect x="0" y="0" width="1000" height="500" fill="#FFFFFF" />
-                  <g id="map-grid" class="map-grid"></g>
-                  <g id="map-continents" class="map-continents"></g>
-                  <g id="map-markers" class="map-markers"></g>
-                </svg>
-                <div id="map-tooltip" class="map-tooltip" hidden></div>
+              <div class="leaflet-map-wrapper" id="leaflet-map-wrapper">
+                <div id="leaflet-map" aria-label="Interactive Leaflet world map of deforestation hotspots"></div>
               </div>
 
               <div class="map-footer-note">
-                <span>Tip: Drag or scroll inside the map to pan &amp; zoom, or click any hotspot pin to view its petitions.</span>
+                <span>Powered by Leaflet.js + WGS84 GeoJSON &amp; Global Forest Watch / Esri tile support.</span>
                 <span id="visible-hotspot-count">Showing 14 hotspots</span>
               </div>
             </div>
@@ -306,7 +330,7 @@
             <div>
               <span class="eyebrow">Step 2 — Take Action Worldwide</span>
               <h2>Global Petitions to Stop Tree Cutting</h2>
-              <p>Every petition to protect forests around the world in one searchable directory. Sign directly or launch a new petition for an unmapped threat.</p>
+              <p>Sign active petitions to protect threatened forests worldwide. Already-won Victory and Goal Reached campaigns are locked against duplicate signing.</p>
             </div>
             <button type="button" class="btn btn-green" data-open-report>
               + Start a Petition / Report Issue
@@ -327,6 +351,7 @@
               <button type="button" class="pill" data-status="Urgent">Urgent</button>
               <button type="button" class="pill" data-status="Trending">Trending</button>
               <button type="button" class="pill" data-status="Near Goal">Near Goal</button>
+              <button type="button" class="pill" data-status="Goal Reached">Goal Reached</button>
               <button type="button" class="pill" data-status="Signed">Signed by You</button>
               <button type="button" class="pill" data-status="Victory">Victories</button>
             </div>
@@ -343,14 +368,14 @@
         <div class="container callout-box">
           <div>
             <span class="tag tag-yellow">Know about local tree cutting?</span>
-            <h2>Add a Deforestation Issue to the Map</h2>
+            <h2>Add a Deforestation Issue &amp; Run AI Screening</h2>
             <p>
-              If logging, land clearing, or forest burning is happening near you or in a region missing from our map, add it in under a minute. You can attach a petition immediately so people worldwide can sign and help.
+              Submit coordinates from anywhere on Earth. Our backend stores the alert in SQLite, runs an automated Sentinel-2 spectral check, and publishes your companion petition immediately.
             </p>
           </div>
           <div class="callout-actions">
             <button type="button" class="btn btn-green btn-lg" data-open-report>Report an Issue Now</button>
-            <button type="button" class="btn btn-outline btn-lg" data-nav-view="help">Learn How to Help</button>
+            <button type="button" class="btn btn-outline btn-lg" data-nav-view="economics">Check Economic ROI</button>
           </div>
         </div>
       </section>
@@ -363,7 +388,7 @@
           <span class="eyebrow">Active Global Initiatives</span>
           <h1>Current Projects</h1>
           <p class="subpage-lead">
-            Beyond petitions, CanopyWatch tracks active forest protection, indigenous land stewardship, satellite rapid-response units, and native reforestation projects worldwide.
+            Beyond petitions, CanopyWatch tracks active forest protection, indigenous land stewardship, acoustic/radar rapid-response units, and native reforestation projects worldwide.
           </p>
         </div>
 
@@ -380,6 +405,218 @@
       </div>
     </section>
 
+    <!-- ==================== AI SCIENCE LAB VIEW ==================== -->
+    <section id="view-science" class="page-view" hidden>
+      <div class="container section">
+        <div class="subpage-header">
+          <span class="eyebrow">Scientific R&amp;D Core &bull; MoldSEF &amp; Infomatrix</span>
+          <h1>AI &amp; Sentinel-2 Spectral Verification Lab</h1>
+          <p class="subpage-lead">
+            Quantitative deforestation detection across multi-spectral bands (B3, B4, B8, B12) with morphological patch filtering to eliminate cloud-shadow and seasonal false alarms.
+          </p>
+        </div>
+
+        <!-- Scientific Hypothesis & Math Card -->
+        <div class="science-grid">
+          <article class="science-card science-card-yellow">
+            <div class="science-card-head">
+              <span class="tag tag-white">Testable Scientific Hypothesis</span>
+              <span class="tag tag-green" id="hypothesis-status-tag">VERIFIED PASS</span>
+            </div>
+            <p class="hypothesis-quote" id="hypothesis-text">
+              Applying a Hybrid Spectral-Spatial Random Forest + Morphological Classifier (NDVI + NBR + NDWI + SWIR2/NIR + 0.5 ha patch compactness) on 10m Sentinel-2 bands achieves &ge; 93% F1-score and reduces cloud/shadow &amp; seasonal false positives by &ge; 35% vs. baseline NDVI thresholding.
+            </p>
+            <div class="hypothesis-kpi-row" id="hypothesis-kpis">
+              <!-- Populated dynamically -->
+            </div>
+          </article>
+
+          <article class="science-card science-card-green">
+            <span class="tag tag-white">Multi-Spectral Mathematical Formulation</span>
+            <ul class="formula-list">
+              <li><strong>NDVI</strong> = (B8<sub>NIR</sub> &minus; B4<sub>Red</sub>) / (B8<sub>NIR</sub> + B4<sub>Red</sub>) &mdash; <em>Canopy chlorophyll density</em></li>
+              <li><strong>NBR</strong> = (B8<sub>NIR</sub> &minus; B12<sub>SWIR2</sub>) / (B8<sub>NIR</sub> + B12<sub>SWIR2</sub>) &mdash; <em>Woody slash &amp; soil exposure</em></li>
+              <li><strong>NDWI</strong> = (B3<sub>Green</sub> &minus; B8<sub>NIR</sub>) / (B3<sub>Green</sub> + B8<sub>NIR</sub>) &mdash; <em>Cloud shadow / moisture gate</em></li>
+              <li><strong>Morphological Gate:</strong> 4-connected area <em>A &ge; 0.50 ha</em> (&ge; 50 pixels at 10 m) &amp; compactness <em>C = 4&pi;A / P&sup2;</em></li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Benchmark Section -->
+        <div class="science-block" id="science-benchmark">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Comparative Experiments (N = 150 Stratified Patches)</span>
+              <h2>Algorithm Benchmark &amp; Confusion Matrices</h2>
+              <p>Evaluated across 5 strata (30 patches each): Block Clear-Cuts, Selective Logging Roads, Cloud/Shadow Confounders, Temperate Leaf-Off Dormancy, and Sub-Threshold Natural Gaps (&lt;0.35 ha).</p>
+            </div>
+            <button type="button" class="btn btn-green" id="rerun-benchmark-btn">
+              Re-Run N=150 Benchmark
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="benchmark-table">
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>Overall FPR</th>
+                  <th>Cloud/Leaf FP</th>
+                  <th>TP / FP / TN / FN</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="benchmark-tbody">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="chart-pair" id="benchmark-charts">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Interactive Live Patch Verifier -->
+        <div class="science-block" id="science-verifier">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Interactive Verification Engine</span>
+              <h2>Live Sentinel-2 Patch Inspector</h2>
+              <p>Select any hotspot or disturbance scenario to inspect a 20&times;20 pixel (4.0 ha at 10 m) multi-spectral comparison between Baseline NDVI and our Hybrid Spectral RF model.</p>
+            </div>
+          </div>
+
+          <div class="verifier-grid">
+            <form id="patch-verifier-form" class="verifier-controls">
+              <div class="form-row">
+                <label for="verify-hotspot-select">Target Hotspot Location</label>
+                <select id="verify-hotspot-select"></select>
+              </div>
+              <div class="form-row">
+                <label for="verify-stratum-select">Atmospheric / Ecological Scenario</label>
+                <select id="verify-stratum-select">
+                  <option value="clearcut">Active Clear-Cut Logging (&gt;0.5 ha)</option>
+                  <option value="selective_road">Selective Logging &amp; Road Corridor (&gt;0.5 ha)</option>
+                  <option value="cloud_shadow">Cloud &amp; Cloud-Shadow Confounder (Negative)</option>
+                  <option value="seasonal_leafoff">Temperate Autumn Leaf-Off Dormancy (Negative)</option>
+                  <option value="subthreshold_gap">Sub-Threshold Natural Windfall (&lt;0.35 ha, Negative)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-yellow">Run Spectral Verification</button>
+
+              <div class="verifier-verdict-box" id="verifier-verdict-box">
+                <!-- Populated dynamically -->
+              </div>
+            </form>
+
+            <div class="verifier-visuals">
+              <div class="heatmap-pair">
+                <div class="heatmap-card">
+                  <h3>Post-Date NDVI (10m Grid)</h3>
+                  <canvas id="canvas-ndvi" width="240" height="240"></canvas>
+                  <small>Yellow = Low NDVI &bull; Green = Dense Canopy</small>
+                </div>
+                <div class="heatmap-card">
+                  <h3>Hybrid RF Detected Clearing</h3>
+                  <canvas id="canvas-hybrid" width="240" height="240"></canvas>
+                  <small>Yellow = Flagged &ge;0.5 ha Clearing &bull; Green = Cleared/Masked Negative</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ECONOMIC ROI VIEW ==================== -->
+    <section id="view-economics" class="page-view" hidden>
+      <div class="container section">
+        <div class="subpage-header">
+          <span class="eyebrow">Economic Benefit &amp; Feasibility</span>
+          <h1>Economic ROI &amp; Ranger Cost Analysis</h1>
+          <p class="subpage-lead">
+            Quantifying deployment cost, commercial satellite alternatives, and forestry ranger hours saved per 10,000 hectares of monitored woodland.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Monitoring Method (10,000 ha / year)</th>
+                <th>Imagery / Survey Cost</th>
+                <th>Compute &amp; Ops Cost</th>
+                <th>Ranger Field Hours</th>
+                <th>Detection Lag</th>
+                <th>Annual Total (EUR)</th>
+                <th>Annual Total (MDL)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Manual Aerial Patrols &amp; Ground Sweeps</strong></td>
+                <td>&euro;24,000 (flight hours &amp; fuel)</td>
+                <td>&euro;18,000 (680 ranger hrs @ &euro;26.5)</td>
+                <td>680 hrs / yr</td>
+                <td>14&ndash;30 days</td>
+                <td><strong>&euro;42,000</strong></td>
+                <td><strong>819,000 MDL</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Commercial High-Res Satellite Tasking (0.5&ndash;3 m)</strong></td>
+                <td>&euro;14,500 (commercial imagery license)</td>
+                <td>&euro;4,000 (GIS analyst triage)</td>
+                <td>140 hrs / yr</td>
+                <td>5&ndash;10 days</td>
+                <td><strong>&euro;18,500</strong></td>
+                <td><strong>360,750 MDL</strong></td>
+              </tr>
+              <tr class="row-highlight-green">
+                <td><strong>CanopyWatch (Open Sentinel-2 + Spectral RF AI)</strong></td>
+                <td><strong>&euro;0</strong> (ESA Copernicus Open Access)</td>
+                <td>&euro;620 (Node/SQLite server + alerts)</td>
+                <td><strong>45 hrs / yr</strong> (targeted checks)</td>
+                <td><strong>2&ndash;5 days</strong></td>
+                <td><strong>&euro;1,813</strong></td>
+                <td><strong>35,354 MDL</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Interactive ROI Calculator -->
+        <div class="roi-calculator-box">
+          <div>
+            <h2>Interactive Forestry Agency ROI Calculator</h2>
+            <p>Adjust forest area and local ranger wage to estimate exact annual savings compared to traditional manual patrols and commercial satellite licensing.</p>
+            <div class="roi-inputs-grid">
+              <div class="form-row">
+                <label for="roi-hectares">Monitored Forest Area (hectares)</label>
+                <input type="number" id="roi-hectares" min="1000" step="1000" value="10000" />
+              </div>
+              <div class="form-row">
+                <label for="roi-wage">Ranger Hourly Cost (EUR/hr)</label>
+                <input type="number" id="roi-wage" min="5" step="1" value="26" />
+              </div>
+              <div class="form-row">
+                <label for="roi-fx">Exchange Rate (MDL per 1 EUR)</label>
+                <input type="number" id="roi-fx" min="10" step="0.1" value="19.5" />
+              </div>
+            </div>
+          </div>
+
+          <div class="roi-results-grid" id="roi-results-grid">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== HELP VIEW ==================== -->
     <section id="view-help" class="page-view" hidden>
       <div class="container section">
@@ -387,16 +624,16 @@
           <span class="eyebrow">Action &amp; Support Center</span>
           <h1>How You Can Help Stop Deforestation</h1>
           <p class="subpage-lead">
-            Whether you have 30 seconds to sign a petition or local knowledge of illegal logging, here is how you can turn awareness into measurable forest protection.
+            Turn satellite alerts and local observations into measurable forest protection through petitions, verified issue reporting, and everyday supply-chain choices.
           </p>
         </div>
 
         <div class="help-cards-grid">
           <article class="help-card help-card-green">
             <span class="step-badge">1</span>
-            <h2>Sign &amp; Share Global Petitions</h2>
+            <h2>Sign &amp; Share Active Petitions</h2>
             <p>
-              Concentrated signatures give local environmental ministries, timber boards, and corporate buyers unmistakable public pressure. Filter by urgent hotspots and add your name.
+              Concentrated signatures give environmental ministries and timber regulators unmistakable public pressure. Already-won Victory campaigns are locked so your signature goes only where action is still needed.
             </p>
             <button type="button" class="btn btn-yellow" data-nav-view="home" data-scroll-target="petitions-section">
               Go to Petitions Directory
@@ -405,9 +642,9 @@
 
           <article class="help-card help-card-yellow">
             <span class="step-badge">2</span>
-            <h2>Report a Deforestation Issue</h2>
+            <h2>Report &amp; AI-Screen an Issue</h2>
             <p>
-              See illegal clear-cutting, road building in protected woodland, or new forest fires? Drop a pin on our world map, document the cause, and start a petition right away.
+              Spot illegal logging, road building in protected woodland, or forest clearing? Drop a pin on our Leaflet map. The backend automatically runs a Sentinel-2 spectral check and launches a petition.
             </p>
             <button type="button" class="btn btn-green" data-open-report>
               Report Deforestation Now
@@ -416,12 +653,12 @@
 
           <article class="help-card help-card-white">
             <span class="step-badge">3</span>
-            <h2>Shift Supply Chains Daily</h2>
+            <h2>Inspect Science &amp; Cost ROI</h2>
             <p>
-              Check for FSC-certified wood and paper, choose deforestation-free palm oil, coffee, and cocoa, and support indigenous-led land titling organizations in threatened basins.
+              Forestry agencies and student researchers can inspect our N=150 spectral classification benchmark and calculate patrol cost savings in EUR and MDL.
             </p>
-            <button type="button" class="btn btn-outline" data-nav-view="projects">
-              View Partner Projects
+            <button type="button" class="btn btn-outline" data-nav-view="science">
+              Open AI Science Lab
             </button>
           </article>
         </div>
@@ -430,27 +667,21 @@
           <h2>Frequently Asked Questions</h2>
           <div class="faq-list">
             <details class="faq-item" open>
-              <summary>How do I add a deforestation issue I know about?</summary>
+              <summary>Why can't I sign a "Victory" or "Goal Reached" petition?</summary>
               <p>
-                Click <strong>"+ Add Deforestation Issue"</strong> in the top bar (or <strong>"Pin New Issue on Map"</strong> above the world map). You can click directly on the map to place your pin, describe the location and cause, and optionally launch a new petition that appears immediately in the global directory.
+                Once a campaign achieves its legal protection goal or reaches 100% of its target signatures, CanopyWatch locks the petition at both the UI and SQLite database layers so new citizen energy focuses on active threats.
               </p>
             </details>
             <details class="faq-item">
-              <summary>Are my signatures and submitted issues saved?</summary>
+              <summary>Where are signatures and new reports stored?</summary>
               <p>
-                Yes. All signatures you submit and any deforestation hotspots or petitions you add are persisted locally in your browser's storage so your map pins, signed badges, and totals stay intact across visits.
+                When served with <code>npm start</code> (<code>node server.js</code>), every signature, community report, and spectral verification run is persisted in our SQLite database (<code>data/canopywatch.db</code>) with duplicate-email protection.
               </p>
             </details>
             <details class="faq-item">
-              <summary>How can I find deforestation near a specific country or forest?</summary>
+              <summary>How does the Hybrid Spectral RF model reduce false positives?</summary>
               <p>
-                Use the <strong>Global Deforestation Map</strong> search bar on the homepage to search by country, ecosystem name, or driver (such as "logging", "soy", "mining", or "Carpathians"), or click any region filter pill.
-              </p>
-            </details>
-            <details class="faq-item">
-              <summary>What happens when a petition reaches its signature goal?</summary>
-              <p>
-                Petitions near their goal are highlighted under the <strong>Near Goal</strong> filter so the community can push them over the finish line. Delivered campaigns that halt cutting are marked as <strong>Victory</strong>.
+                Unlike single-band NDVI thresholding, our model combines NDVI with SWIR2-based Normalized Burn Ratio (NBR), NDWI cloud-shadow gating, and a 4-connected morphological area filter (&ge; 0.50 ha) so cloud shadows and seasonal leaf-off are rejected.
               </p>
             </details>
           </div>
@@ -462,46 +693,57 @@
     <section id="view-about" class="page-view" hidden>
       <div class="container section">
         <div class="subpage-header">
-          <span class="eyebrow">Who We Are</span>
+          <span class="eyebrow">Who We Are &bull; Architecture &amp; Ethics</span>
           <h1>About CanopyWatch</h1>
           <p class="subpage-lead">
-            Deforestation is a global emergency fragmented across thousands of separate news stories and petition sites. CanopyWatch unites them into a single, easy-to-navigate tool.
+            CanopyWatch unites global deforestation mapping, Sentinel-2 multi-spectral verification, economic ROI modeling, and citizen petitions in one open-source platform.
           </p>
         </div>
 
         <div class="about-grid">
           <div class="about-card">
-            <h2>Our Mission</h2>
-            <p>
-              Forests regulate Earth's climate, anchor freshwater cycles, and shelter over 80% of terrestrial biodiversity. Yet when a forest is threatened, concerned citizens rarely have one clear place to see <em>where</em> cutting is happening and <em>what petition</em> directly targets that threat.
-            </p>
-            <p>
-              CanopyWatch solves that coordination gap: one transparent world map, one unified petition directory, and an open community reporting desk so no forest loss goes unseen.
-            </p>
-          </div>
-
-          <div class="about-card about-card-tint" id="about-methodology">
-            <h2>How Data &amp; Alerts Work</h2>
+            <h2>Team Role Division (MoldSEF / Infomatrix)</h2>
             <ul class="check-list">
-              <li><strong>Spatial Mapping:</strong> Hotspots are plotted using geographic coordinates across six major continental regions.</li>
-              <li><strong>Driver Classification:</strong> Every alert identifies the primary cause—from illegal timber extraction to commodity expansion and infrastructure roads.</li>
-              <li><strong>Community Verification:</strong> Local witnesses can submit new issues directly on the map and attach actionable petitions addressed to ministries, councils, or corporations.</li>
+              <li><strong>Student A &mdash; Tech, GIS &amp; AI Lead:</strong> Node.js + SQLite REST architecture, Leaflet GIS layer integration, Sentinel-2 spectral indices (NDVI/NBR/NDWI), Random Forest + morphological patch engine, and N=150 benchmark automation.</li>
+              <li><strong>Student B &mdash; Research, UI/UX &amp; Economics Lead:</strong> Conservation dataset curation &amp; citations, neo-brutalist accessible UI/UX, petition workflow validation, Economic ROI model (EUR/MDL), MoldSEF Abstract, and Laboratory Logbook.</li>
             </ul>
           </div>
+
+          <div class="about-card about-card-tint">
+            <h2>System Architecture</h2>
+            <div class="arch-diagram">
+              <div class="arch-node">Leaflet GIS Map + Petition UI (HTML/CSS/JS)</div>
+              <div class="arch-arrow">&darr; REST JSON (/api/state, /api/reports, /api/verify-patch)</div>
+              <div class="arch-node arch-node-yellow">Node.js HTTP API + SQLite Database (node:sqlite)</div>
+              <div class="arch-arrow">&darr; Spectral Bands (B3, B4, B8, B12)</div>
+              <div class="arch-node arch-node-green">Hybrid Spectral RF + Morphology Engine (N=150 Benchmarked)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-card" id="about-citations" style="margin-bottom: 1.5rem;">
+          <h2>Data Sources, Citations &amp; Responsible AI Disclosure</h2>
+          <ul class="check-list">
+            <li><strong>Global Forest Watch / Hansen et al. (UMD):</strong> Annual tree-cover loss baselines and dynamic raster tile overlay (<code>umd_tree_cover_loss</code>).</li>
+            <li><strong>FAO Global Forest Resources Assessment (FRA 2020):</strong> Regional deforestation drivers and biome area benchmarks.</li>
+            <li><strong>ESA Copernicus Sentinel-2 MSI L2A:</strong> 10 m / 20 m spectral reflectance band physics (B3 Green, B4 Red, B8 NIR, B12 SWIR2) used to calibrate the synthetic validation patches and spectral indices.</li>
+            <li><strong>Regional &amp; National Registries:</strong> INPE PRODES/DETER (Brazil), NASA FIRMS active fire alerts, and Romanian SUMAL 2.0 timber tracking context.</li>
+            <li><strong>Responsible AI Disclosure:</strong> The N=150 benchmark uses deterministic, physics-calibrated synthetic Sentinel-2 spectral patches to enable offline reproducible evaluation without live satellite API keys. AI verification flags act as <em>decision-support screening</em> requiring human/ranger confirmation before legal enforcement.</li>
+          </ul>
         </div>
 
         <div class="impact-strip" id="about-impact">
           <div class="impact-item">
-            <strong id="about-total-hectares">4.8M+ ha</strong>
-            <span>Forest area under active campaign focus</span>
+            <strong id="about-f1-metric">96.72% F1</strong>
+            <span>Hybrid Spectral RF accuracy across N=150 test patches</span>
           </div>
           <div class="impact-item">
             <strong id="about-total-petitions">16</strong>
-            <span>Global anti-deforestation petitions hosted</span>
+            <span>Global anti-deforestation petitions in SQLite</span>
           </div>
           <div class="impact-item">
-            <strong>6 Continents</strong>
-            <span>Unified in one searchable interface</span>
+            <strong>95.7% Cost Cut</strong>
+            <span>Annual monitoring savings vs. manual patrol flights</span>
           </div>
         </div>
       </div>
@@ -512,12 +754,14 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>CanopyWatch</strong>
-        <p>One global map &amp; petition hub to protect Earth's remaining forests.</p>
+        <strong>CanopyWatch v2.0</strong>
+        <p>Leaflet GIS + SQLite Backend + Sentinel-2 Spectral Verification &amp; Global Petitions Hub.</p>
       </div>
       <div class="footer-links">
         <a href="#home" data-nav-view="home">Home &amp; Map</a>
         <a href="#projects" data-nav-view="projects">Current Projects</a>
+        <a href="#science" data-nav-view="science">AI Science Lab</a>
+        <a href="#economics" data-nav-view="economics">Economic ROI</a>
         <a href="#help" data-nav-view="help">Help</a>
         <a href="#about" data-nav-view="about">About Us</a>
       </div>
@@ -561,7 +805,7 @@
           </div>
           <div class="form-row">
             <label for="signer-country">Country <span class="req">*</span></label>
-            <input type="text" id="signer-country" required placeholder="e.g. Canada" />
+            <input type="text" id="signer-country" required placeholder="e.g. Moldova" />
           </div>
         </div>
         <div class="form-row">
@@ -581,25 +825,25 @@
     <div class="modal-card modal-card-wide">
       <div class="modal-header">
         <div>
-          <span class="tag tag-yellow">Community Report &amp; Petition Builder</span>
+          <span class="tag tag-yellow">Community Report + AI Spectral Screening</span>
           <h2 id="report-modal-title">Report a Deforestation Issue</h2>
         </div>
         <button type="button" class="modal-close" data-close-modal="report-modal" aria-label="Close modal">&times;</button>
       </div>
 
       <p class="modal-description">
-        Know about illegal logging, land clearing, or threatened woodland? Add it directly to the global map and create a petition so people worldwide can sign to protect it.
+        Pin a threatened forest on the Leaflet map. Our backend saves it to SQLite, runs an automated Sentinel-2 spectral check, and creates a companion petition.
       </p>
 
       <form id="report-issue-form" class="modal-form">
         <div class="form-row-2">
           <div class="form-row">
             <label for="report-title">Forest / Area Name <span class="req">*</span></label>
-            <input type="text" id="report-title" required placeholder="e.g. Serra do Pardo Corridor" />
+            <input type="text" id="report-title" required placeholder="e.g. Codrii Reserve Buffer Zone" />
           </div>
           <div class="form-row">
             <label for="report-country">Country <span class="req">*</span></label>
-            <input type="text" id="report-country" required placeholder="e.g. Brazil" />
+            <input type="text" id="report-country" required placeholder="e.g. Moldova" />
           </div>
         </div>
 
@@ -616,7 +860,7 @@
             </select>
           </div>
           <div class="form-row">
-            <label for="report-lat">Latitude (-90 to 90) <span class="req">*</span></label>
+            <label for="report-lat">Latitude (-85 to 85) <span class="req">*</span></label>
             <input type="number" step="0.01" min="-85" max="85" id="report-lat" required value="-5.2" />
           </div>
           <div class="form-row">
@@ -626,7 +870,7 @@
         </div>
 
         <div class="coord-helper-row">
-          <span>Want to place the pin visually instead?</span>
+          <span>Want to place the pin visually on the Leaflet map?</span>
           <button type="button" class="btn btn-yellow btn-sm" id="modal-pick-on-map">
             Pick Coordinates on Map
           </button>
@@ -662,12 +906,12 @@
           <legend>Companion Petition Details</legend>
           <div class="form-row">
             <label for="report-petition-title">Petition Title <span class="req">*</span></label>
-            <input type="text" id="report-petition-title" required placeholder="e.g. Halt Illegal Logging in Serra do Pardo Immediately" />
+            <input type="text" id="report-petition-title" required placeholder="e.g. Halt Illegal Logging in Buffer Zone Immediately" />
           </div>
           <div class="form-row-2">
             <div class="form-row">
               <label for="report-petition-target">Target Authority / Decision-Maker <span class="req">*</span></label>
-              <input type="text" id="report-petition-target" required placeholder="e.g. Ministry of Environment &amp; Regional Forestry Agency" />
+              <input type="text" id="report-petition-target" required placeholder="e.g. Ministry of Environment" />
             </div>
             <div class="form-row">
               <label for="report-petition-goal">Signature Goal</label>
@@ -687,7 +931,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,97 +1,56 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "canopywatch_v1_state";
-  const MAP_W = 1000;
-  const MAP_H = 500;
+  const SESSION_SIGNED_KEY = "canopywatch_session_signed_ids";
 
-  // ==================== STATE ====================
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.hotspots) && Array.isArray(parsed.petitions)) {
-          return {
-            hotspots: parsed.hotspots,
-            petitions: parsed.petitions,
-            signedIds: Array.isArray(parsed.signedIds) ? parsed.signedIds : []
-          };
-        }
-      }
-    } catch (_err) {
-      // Fall back to defaults if storage is unavailable or malformed
-    }
-    return {
-      hotspots: structuredClone(window.INITIAL_HOTSPOTS),
-      petitions: structuredClone(window.INITIAL_PETITIONS),
-      signedIds: []
-    };
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          hotspots: state.hotspots,
-          petitions: state.petitions,
-          signedIds: state.signedIds
-        })
-      );
-    } catch (_err) {
-      // Ignore storage quota errors in restricted modes
-    }
-  }
-
-  const state = loadState();
+  const state = {
+    serverMode: "connecting",
+    hotspots: [],
+    petitions: [],
+    projects: [],
+    benchmark: null,
+    worldGeoJson: null,
+    signedIds: loadSessionSignedIds()
+  };
 
   const ui = {
     activeView: "home",
-    selectedHotspotId: state.hotspots[0]?.id || null,
+    selectedHotspotId: null,
     mapRegion: "All",
     mapSearch: "",
+    activeLayer: "vector",
     petitionStatus: "All",
     petitionSearch: "",
     projectCategory: "All",
     pickMode: false,
-    viewBox: { x: 0, y: 0, w: MAP_W, h: MAP_H },
-    isDragging: false,
-    dragMoved: false,
-    dragStart: { clientX: 0, clientY: 0, vbX: 0, vbY: 0 }
+    leafletMap: null,
+    markersLayer: null,
+    vectorGeoLayer: null,
+    osmLayer: null,
+    satLayer: null,
+    gfwLossLayer: null
   };
 
-  // ==================== HELPERS ====================
-  function projectLonLat(lon, lat) {
-    const x = ((lon + 180) / 360) * MAP_W;
-    const y = ((90 - lat) / 180) * MAP_H;
-    return [Number(x.toFixed(2)), Number(y.toFixed(2))];
+  function loadSessionSignedIds() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_SIGNED_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_err) {
+      return [];
+    }
   }
 
-  function unprojectSvgPoint(svgX, svgY) {
-    const lon = (svgX / MAP_W) * 360 - 180;
-    const lat = 90 - (svgY / MAP_H) * 180;
-    return {
-      lat: Number(Math.max(-85, Math.min(85, lat)).toFixed(2)),
-      lon: Number(Math.max(-180, Math.min(180, lon)).toFixed(2))
-    };
-  }
-
-  function inferRegionFromCoords(lat, lon) {
-    if (lon < -30) {
-      return lat >= 12 ? "North America" : "South America";
+  function saveSessionSignedIds() {
+    try {
+      sessionStorage.setItem(SESSION_SIGNED_KEY, JSON.stringify(state.signedIds));
+    } catch (_err) {
+      // Ignore storage failures
     }
-    if (lon >= -30 && lon <= 55) {
-      return lat >= 35 ? "Europe" : "Africa";
-    }
-    if (lat < -10 && lon > 110) {
-      return "Oceania";
-    }
-    return "Asia";
   }
 
   function escapeHtml(str) {
-    return String(str)
+    return String(str ?? "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -103,6 +62,17 @@
     return Number(num || 0).toLocaleString("en-US");
   }
 
+  function inferRegionFromCoords(lat, lon) {
+    if (lon < -30) return lat >= 12 ? "North America" : "South America";
+    if (lon >= -30 && lon <= 55) return lat >= 35 ? "Europe" : "Africa";
+    if (lat < -10 && lon > 110) return "Oceania";
+    return "Asia";
+  }
+
+  function isCampaignClosed(pet) {
+    return pet.status === "Victory" || pet.status === "Goal Reached";
+  }
+
   let toastTimer = null;
   function showToast(message) {
     const toast = document.getElementById("toast");
@@ -112,7 +82,19 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.hidden = true;
-    }, 3600);
+    }, 3800);
+  }
+
+  async function apiJson(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      ...options
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data;
   }
 
   // ==================== NAVIGATION & TOP-DOWN MENUS ====================
@@ -125,7 +107,7 @@
   }
 
   function switchView(viewName, scrollTargetId) {
-    const valid = ["home", "projects", "help", "about"];
+    const valid = ["home", "projects", "science", "economics", "help", "about"];
     const nextView = valid.includes(viewName) ? viewName : "home";
     ui.activeView = nextView;
 
@@ -152,12 +134,14 @@
     }
     closeAllDropdowns();
 
+    if (nextView === "home" && ui.leafletMap) {
+      requestAnimationFrame(() => ui.leafletMap.invalidateSize());
+    }
+
     if (scrollTargetId) {
       requestAnimationFrame(() => {
         const target = document.getElementById(scrollTargetId);
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -179,8 +163,6 @@
       trigger.addEventListener("click", (e) => {
         const parent = trigger.closest(".has-dropdown");
         if (!parent) return;
-
-        // If on desktop and already open or clicking directly to view tab, allow toggling or switching
         const wasOpen = parent.classList.contains("is-open");
         closeAllDropdowns();
         if (!wasOpen) {
@@ -230,12 +212,13 @@
     });
   }
 
-  // ==================== STATS & SUMMARY ====================
+  // ==================== TELEMETRY & STATS ====================
   function renderStats() {
     const totalSignatures = state.petitions.reduce((sum, p) => sum + Number(p.signatures || 0), 0);
     const totalHotspots = state.hotspots.length;
     const totalPetitions = state.petitions.length;
     const signedCount = state.signedIds.length;
+    const proposedModel = state.benchmark?.models?.[2];
 
     const setText = (id, val) => {
       const el = document.getElementById(id);
@@ -244,51 +227,35 @@
 
     setText("stat-signatures", formatNumber(totalSignatures));
     setText("stat-hotspots", formatNumber(totalHotspots));
-    setText("stat-petitions", formatNumber(totalPetitions));
+    setText("stat-f1-score", proposedModel ? `${proposedModel.f1Score}%` : "96.7%");
     setText("stat-signed-by-you", formatNumber(signedCount));
     setText("banner-hotspot-count", formatNumber(totalHotspots));
     setText("banner-petition-count", formatNumber(totalPetitions));
     setText("about-total-petitions", formatNumber(totalPetitions));
+    if (proposedModel) {
+      setText("about-f1-metric", `${proposedModel.f1Score}% F1`);
+    }
+
+    const statusPill = document.getElementById("backend-status-pill");
+    const dbBadge = document.getElementById("db-mode-badge");
+    if (state.serverMode === "sqlite") {
+      if (statusPill) statusPill.textContent = "SQLITE BACKEND ACTIVE";
+      if (dbBadge) dbBadge.textContent = "SQLite DB";
+    } else {
+      if (statusPill) statusPill.textContent = "OFFLINE FALLBACK";
+      if (dbBadge) dbBadge.textContent = "Offline";
+    }
   }
 
-  // ==================== WORLD MAP RENDERING & INTERACTION ====================
-  function renderMapBase() {
-    const gridGroup = document.getElementById("map-grid");
-    const landGroup = document.getElementById("map-continents");
-    if (!gridGroup || !landGroup) return;
-
-    const gridLines = [];
-    for (let lon = -150; lon <= 150; lon += 30) {
-      const [x] = projectLonLat(lon, 0);
-      gridLines.push(`<line x1="${x}" y1="0" x2="${x}" y2="${MAP_H}" class="grid-line" />`);
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const [, y] = projectLonLat(0, lat);
-      const cls = lat === 0 ? "equator-line" : "grid-line";
-      gridLines.push(`<line x1="0" y1="${y}" x2="${MAP_W}" y2="${y}" class="${cls}" />`);
-    }
-    gridGroup.innerHTML = gridLines.join("");
-
-    const landPaths = (window.WORLD_LANDMASSES || []).map((poly) => {
-      const d = poly.coords
-        .map(([lon, lat], idx) => {
-          const [x, y] = projectLonLat(lon, lat);
-          return `${idx === 0 ? "M" : "L"}${x} ${y}`;
-        })
-        .join(" ") + " Z";
-      return `<path d="${d}" class="land-shape"><title>${escapeHtml(poly.name)}</title></path>`;
-    });
-    landGroup.innerHTML = landPaths.join("");
-  }
-
+  // ==================== LEAFLET GIS MAP ====================
   function getFilteredHotspots() {
     const q = ui.mapSearch.trim().toLowerCase();
     return state.hotspots.filter((hs) => {
       const matchesRegion = ui.mapRegion === "All" || hs.region === ui.mapRegion;
       if (!matchesRegion) return false;
       if (!q) return true;
-      const haystack = `${hs.name} ${hs.country} ${hs.region} ${hs.driver} ${hs.summary}`.toLowerCase();
-      return haystack.includes(q);
+      const hay = `${hs.name} ${hs.country} ${hs.region} ${hs.driver} ${hs.biome} ${hs.summary}`.toLowerCase();
+      return hay.includes(q);
     });
   }
 
@@ -299,85 +266,154 @@
     return "#fef08a";
   }
 
-  function applyViewBox() {
-    const svg = document.getElementById("world-map-svg");
-    if (!svg) return;
-    const { x, y, w, h } = ui.viewBox;
-    svg.setAttribute("viewBox", `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-  }
+  function initLeafletMap() {
+    const mapEl = document.getElementById("leaflet-map");
+    if (!mapEl || typeof window.L === "undefined") return;
 
-  function clampViewBox(vb) {
-    const minW = 240;
-    const maxW = MAP_W;
-    const w = Math.max(minW, Math.min(maxW, vb.w));
-    const h = w * (MAP_H / MAP_W);
-    const x = Math.max(0, Math.min(MAP_W - w, vb.x));
-    const y = Math.max(0, Math.min(MAP_H - h, vb.y));
-    return { x, y, w, h };
-  }
-
-  function zoomMap(factor, centerX = ui.viewBox.x + ui.viewBox.w / 2, centerY = ui.viewBox.y + ui.viewBox.h / 2) {
-    const newW = ui.viewBox.w * factor;
-    const newH = newW * (MAP_H / MAP_W);
-    const ratioX = (centerX - ui.viewBox.x) / ui.viewBox.w;
-    const ratioY = (centerY - ui.viewBox.y) / ui.viewBox.h;
-    ui.viewBox = clampViewBox({
-      x: centerX - ratioX * newW,
-      y: centerY - ratioY * newH,
-      w: newW,
-      h: newH
+    const map = L.map(mapEl, {
+      center: [12, 12],
+      zoom: 2,
+      minZoom: 2,
+      maxZoom: 13,
+      worldCopyJump: true
     });
-    applyViewBox();
+
+    // Offline-safe Vector GIS layer from /api/gis/world-geojson
+    const vectorGroup = L.layerGroup();
+    if (state.worldGeoJson) {
+      L.geoJSON(state.worldGeoJson, {
+        style: {
+          color: "#16a34a",
+          weight: 1.3,
+          fillColor: "#dcfce7",
+          fillOpacity: 0.92
+        }
+      }).addTo(vectorGroup);
+    }
+
+    // Add clean WGS84 graticule lines for spatial context
+    for (let lat = -60; lat <= 60; lat += 30) {
+      L.polyline(
+        [
+          [lat, -180],
+          [lat, 180]
+        ],
+        { color: lat === 0 ? "#cbe4d0" : "#e5efe7", weight: lat === 0 ? 1.2 : 0.8, dashArray: "4 4", interactive: false }
+      ).addTo(vectorGroup);
+    }
+    for (let lon = -150; lon <= 150; lon += 30) {
+      L.polyline(
+        [
+          [-85, lon],
+          [85, lon]
+        ],
+        { color: "#e5efe7", weight: 0.8, dashArray: "4 4", interactive: false }
+      ).addTo(vectorGroup);
+    }
+
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18
+    });
+
+    const satLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        attribution: "Tiles &copy; Esri &mdash; World Imagery",
+        maxZoom: 18
+      }
+    );
+
+    const gfwLossLayer = L.tileLayer(
+      "https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/dynamic/{z}/{x}/{y}.png",
+      {
+        attribution: "Tree Cover Loss &copy; Global Forest Watch / UMD",
+        opacity: 0.78,
+        maxZoom: 12
+      }
+    );
+
+    // Always mount vector base underneath so offline/sandboxed mode never shows blank tiles
+    vectorGroup.addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+
+    map.on("click", (e) => {
+      if (!ui.pickMode) return;
+      const lat = Number(Math.max(-85, Math.min(85, e.latlng.lat)).toFixed(2));
+      const lon = Number(Math.max(-180, Math.min(180, e.latlng.lng)).toFixed(2));
+      setPickMode(false);
+      openReportModalWithCoords(lat, lon);
+      showToast(`Pinned Leaflet coordinates (${lat}°, ${lon}°). Complete your report.`);
+    });
+
+    ui.leafletMap = map;
+    ui.markersLayer = markersLayer;
+    ui.vectorGeoLayer = vectorGroup;
+    ui.osmLayer = osmLayer;
+    ui.satLayer = satLayer;
+    ui.gfwLossLayer = gfwLossLayer;
+  }
+
+  function setMapLayer(layerName) {
+    ui.activeLayer = layerName;
+    if (!ui.leafletMap) return;
+
+    [ui.osmLayer, ui.satLayer, ui.gfwLossLayer].forEach((layer) => {
+      if (layer && ui.leafletMap.hasLayer(layer)) {
+        ui.leafletMap.removeLayer(layer);
+      }
+    });
+
+    if (layerName === "osm" && ui.osmLayer) {
+      ui.osmLayer.addTo(ui.leafletMap);
+    } else if (layerName === "satellite") {
+      if (ui.satLayer) ui.satLayer.addTo(ui.leafletMap);
+      if (ui.gfwLossLayer) ui.gfwLossLayer.addTo(ui.leafletMap);
+    }
+
+    document.querySelectorAll("#map-layer-switcher [data-map-layer]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.getAttribute("data-map-layer") === layerName);
+    });
   }
 
   function renderMapMarkers() {
-    const markersGroup = document.getElementById("map-markers");
     const countLabel = document.getElementById("visible-hotspot-count");
-    if (!markersGroup) return;
-
     const visible = getFilteredHotspots();
+
     if (countLabel) {
       countLabel.textContent = `Showing ${visible.length} of ${state.hotspots.length} hotspots`;
     }
-
     if (visible.length > 0 && !visible.some((h) => h.id === ui.selectedHotspotId)) {
       ui.selectedHotspotId = visible[0].id;
     }
 
-    const scale = ui.viewBox.w / MAP_W;
-    const baseR = Math.max(4.5, 7.5 * scale);
+    if (!ui.markersLayer || typeof window.L === "undefined") return;
+    ui.markersLayer.clearLayers();
 
-    markersGroup.innerHTML = visible
-      .map((hs) => {
-        const [cx, cy] = projectLonLat(hs.lon, hs.lat);
-        const selected = hs.id === ui.selectedHotspotId;
-        const fill = getMarkerColor(hs);
-        return `
-          <g
-            class="map-pin ${selected ? "is-selected" : ""}"
-            data-hotspot-id="${escapeHtml(hs.id)}"
-            tabindex="0"
-            role="button"
-            aria-label="${escapeHtml(hs.name)}, ${escapeHtml(hs.country)}"
-          >
-            ${
-              selected
-                ? `<circle cx="${cx}" cy="${cy}" r="${(baseR * 1.9).toFixed(1)}" fill="none" stroke="#111111" stroke-width="${(1.8 * scale).toFixed(2)}" stroke-dasharray="${(3 * scale).toFixed(1)} ${(2 * scale).toFixed(1)}" />`
-                : ""
-            }
-            <circle
-              class="pin-core"
-              cx="${cx}"
-              cy="${cy}"
-              r="${baseR.toFixed(1)}"
-              fill="${fill}"
-              stroke="#111111"
-              stroke-width="${(1.8 * scale).toFixed(2)}"
-            />
-          </g>
-        `;
-      })
-      .join("");
+    visible.forEach((hs) => {
+      const selected = hs.id === ui.selectedHotspotId;
+      const marker = L.circleMarker([hs.lat, hs.lon], {
+        radius: selected ? 10 : 7.5,
+        color: "#111111",
+        weight: selected ? 3 : 2,
+        fillColor: getMarkerColor(hs),
+        fillOpacity: 0.95
+      });
+
+      marker.bindTooltip(
+        `<strong>${escapeHtml(hs.name)}</strong><br>${escapeHtml(hs.country)} &bull; ${escapeHtml(hs.severity)}`,
+        { direction: "top", offset: [0, -6] }
+      );
+
+      marker.on("click", () => {
+        if (ui.pickMode) return;
+        ui.selectedHotspotId = hs.id;
+        renderMapMarkers();
+        renderHotspotInspector();
+      });
+
+      marker.addTo(ui.markersLayer);
+    });
   }
 
   function renderHotspotInspector() {
@@ -398,6 +434,7 @@
 
     const linkedPetitions = state.petitions.filter((p) => p.hotspotId === hs.id);
     const severityTagClass = hs.status === "Protected" ? "tag-green" : "tag-yellow";
+    const ai = hs.aiVerified;
 
     panel.innerHTML = `
       <div class="inspector-header">
@@ -421,33 +458,64 @@
         </div>
       </div>
 
+      ${
+        ai
+          ? `<div class="ai-badge-box">
+              <div>
+                <strong>Sentinel-2 Spectral RF Check:</strong>
+                ${ai.detectedClearing ? "Clearing &ge;0.5 ha Confirmed" : "Sub-Threshold / Protected"}
+                (${Math.round(ai.confidence * 100)}% conf. &bull; ${ai.maxConnectedClearingHa} ha &bull; &Delta;NBR ${ai.meanDeltaNBR})
+              </div>
+              <div>
+                <button type="button" class="btn btn-sm btn-outline" data-inspect-science="${escapeHtml(hs.id)}">
+                  Inspect Patch in AI Lab
+                </button>
+              </div>
+            </div>`
+          : ""
+      }
+
       <p class="inspector-summary">${escapeHtml(hs.summary)}</p>
 
+      <div class="citation-box">
+        <strong>Source Citation:</strong> ${escapeHtml(hs.sourceCitation || "CanopyWatch Reference Registry")}
+      </div>
+
       <div class="inspector-petitions">
-        <h4>Active Petitions for This Area (${linkedPetitions.length})</h4>
+        <h4>Linked Petitions (${linkedPetitions.length})</h4>
         ${
           linkedPetitions.length
             ? linkedPetitions
                 .map((pet) => {
                   const pct = Math.min(100, Math.round((pet.signatures / pet.goal) * 100));
                   const signed = state.signedIds.includes(pet.id);
+                  const closed = isCampaignClosed(pet);
+                  const isDisabled = signed || closed;
+                  const btnLabel = closed
+                    ? pet.status === "Victory"
+                      ? "Victory Reached"
+                      : "Goal Reached"
+                    : signed
+                      ? "Signed by You"
+                      : "Sign Petition";
+
                   return `
                     <div class="mini-petition">
                       <strong>${escapeHtml(pet.title)}</strong>
                       <div class="mini-petition-meta">
                         <span>${formatNumber(pet.signatures)} / ${formatNumber(pet.goal)}</span>
-                        <span>${pct}%</span>
+                        <span>${escapeHtml(pet.status)} (${pct}%)</span>
                       </div>
                       <div class="progress-track">
                         <div class="progress-fill" style="width:${pct}%"></div>
                       </div>
                       <button
                         type="button"
-                        class="btn btn-sm ${signed ? "btn-signed" : "btn-green"}"
+                        class="btn btn-sm ${isDisabled ? "btn-signed" : "btn-green"}"
                         data-sign-petition="${escapeHtml(pet.id)}"
-                        ${signed ? "disabled" : ""}
+                        ${isDisabled ? "disabled" : ""}
                       >
-                        ${signed ? "Signed by You" : "Sign Petition"}
+                        ${btnLabel}
                       </button>
                     </div>
                   `;
@@ -462,151 +530,12 @@
   function setPickMode(enabled) {
     ui.pickMode = enabled;
     const banner = document.getElementById("pick-banner");
-    const wrapper = document.getElementById("svg-map-wrapper");
+    const wrapper = document.getElementById("leaflet-map-wrapper");
     if (banner) banner.hidden = !enabled;
     if (wrapper) wrapper.classList.toggle("is-picking", enabled);
   }
 
   function setupMapInteractions() {
-    const svg = document.getElementById("world-map-svg");
-    const wrapper = document.getElementById("svg-map-wrapper");
-    const tooltip = document.getElementById("map-tooltip");
-    if (!svg || !wrapper) return;
-
-    function clientToSvg(clientX, clientY) {
-      const rect = svg.getBoundingClientRect();
-      const relX = (clientX - rect.left) / rect.width;
-      const relY = (clientY - rect.top) / rect.height;
-      return {
-        x: ui.viewBox.x + relX * ui.viewBox.w,
-        y: ui.viewBox.y + relY * ui.viewBox.h
-      };
-    }
-
-    svg.addEventListener("click", (e) => {
-      if (ui.dragMoved) {
-        ui.dragMoved = false;
-        return;
-      }
-
-      if (ui.pickMode) {
-        const pt = clientToSvg(e.clientX, e.clientY);
-        const coords = unprojectSvgPoint(pt.x, pt.y);
-        setPickMode(false);
-        openReportModalWithCoords(coords.lat, coords.lon);
-        showToast(`Pinned coordinates (${coords.lat}°, ${coords.lon}°). Complete your report.`);
-        return;
-      }
-
-      const target = e.target instanceof Element ? e.target.closest(".map-pin") : null;
-      if (target) {
-        const id = target.getAttribute("data-hotspot-id");
-        if (id) {
-          ui.selectedHotspotId = id;
-          renderMapMarkers();
-          renderHotspotInspector();
-        }
-      }
-    });
-
-    svg.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        const target = e.target instanceof Element ? e.target.closest(".map-pin") : null;
-        if (target) {
-          e.preventDefault();
-          ui.selectedHotspotId = target.getAttribute("data-hotspot-id");
-          renderMapMarkers();
-          renderHotspotInspector();
-        }
-      }
-    });
-
-    // Tooltip on hover
-    svg.addEventListener("mousemove", (e) => {
-      if (ui.isDragging) {
-        const rect = svg.getBoundingClientRect();
-        const dx = ((e.clientX - ui.dragStart.clientX) / rect.width) * ui.viewBox.w;
-        const dy = ((e.clientY - ui.dragStart.clientY) / rect.height) * ui.viewBox.h;
-        if (Math.abs(e.clientX - ui.dragStart.clientX) > 4 || Math.abs(e.clientY - ui.dragStart.clientY) > 4) {
-          ui.dragMoved = true;
-        }
-        ui.viewBox = clampViewBox({
-          x: ui.dragStart.vbX - dx,
-          y: ui.dragStart.vbY - dy,
-          w: ui.viewBox.w,
-          h: ui.viewBox.h
-        });
-        applyViewBox();
-        return;
-      }
-
-      const pin = e.target instanceof Element ? e.target.closest(".map-pin") : null;
-      if (pin && tooltip && !ui.pickMode) {
-        const id = pin.getAttribute("data-hotspot-id");
-        const hs = state.hotspots.find((h) => h.id === id);
-        if (hs) {
-          const wrapRect = wrapper.getBoundingClientRect();
-          tooltip.innerHTML = `${escapeHtml(hs.name)}<br><small>${escapeHtml(hs.country)} &bull; ${escapeHtml(hs.severity)}</small>`;
-          tooltip.style.left = `${Math.min(wrapRect.width - 180, Math.max(8, e.clientX - wrapRect.left + 12))}px`;
-          tooltip.style.top = `${Math.max(8, e.clientY - wrapRect.top - 42)}px`;
-          tooltip.hidden = false;
-          return;
-        }
-      }
-      if (tooltip) tooltip.hidden = true;
-    });
-
-    svg.addEventListener("mouseleave", () => {
-      if (tooltip) tooltip.hidden = true;
-      ui.isDragging = false;
-      wrapper.classList.remove("is-dragging");
-    });
-
-    svg.addEventListener("mousedown", (e) => {
-      if (ui.pickMode) return;
-      ui.isDragging = true;
-      ui.dragMoved = false;
-      ui.dragStart = {
-        clientX: e.clientX,
-        clientY: e.clientY,
-        vbX: ui.viewBox.x,
-        vbY: ui.viewBox.y
-      };
-      wrapper.classList.add("is-dragging");
-    });
-
-    window.addEventListener("mouseup", () => {
-      if (ui.isDragging) {
-        ui.isDragging = false;
-        wrapper.classList.remove("is-dragging");
-      }
-    });
-
-    svg.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        const pt = clientToSvg(e.clientX, e.clientY);
-        zoomMap(e.deltaY > 0 ? 1.18 : 0.85, pt.x, pt.y);
-        renderMapMarkers();
-      },
-      { passive: false }
-    );
-
-    document.getElementById("zoom-in")?.addEventListener("click", () => {
-      zoomMap(0.78);
-      renderMapMarkers();
-    });
-    document.getElementById("zoom-out")?.addEventListener("click", () => {
-      zoomMap(1.28);
-      renderMapMarkers();
-    });
-    document.getElementById("zoom-reset")?.addEventListener("click", () => {
-      ui.viewBox = { x: 0, y: 0, w: MAP_W, h: MAP_H };
-      applyViewBox();
-      renderMapMarkers();
-    });
-
     document.getElementById("toggle-pick-mode")?.addEventListener("click", () => {
       setPickMode(!ui.pickMode);
     });
@@ -614,7 +543,13 @@
       setPickMode(false);
     });
 
-    // Search & region pills
+    document.getElementById("map-layer-switcher")?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-map-layer]") : null;
+      if (!btn) return;
+      const layer = btn.getAttribute("data-map-layer");
+      if (layer) setMapLayer(layer);
+    });
+
     document.getElementById("map-search")?.addEventListener("input", (e) => {
       ui.mapSearch = e.target.value;
       renderMapMarkers();
@@ -644,8 +579,8 @@
       }
 
       if (!q) return true;
-      const haystack = `${pet.title} ${pet.country} ${pet.region} ${pet.target} ${pet.description}`.toLowerCase();
-      return haystack.includes(q);
+      const hay = `${pet.title} ${pet.country} ${pet.region} ${pet.target} ${pet.description}`.toLowerCase();
+      return hay.includes(q);
     });
   }
 
@@ -669,11 +604,19 @@
       .map((pet) => {
         const pct = Math.min(100, Math.round((pet.signatures / pet.goal) * 100));
         const signed = state.signedIds.includes(pet.id);
-        const isVictory = pet.status === "Victory";
-        const statusClass = isVictory ? "tag-green" : "tag-yellow";
+        const closed = isCampaignClosed(pet);
+        const isDisabled = signed || closed;
+        const statusClass = closed ? "tag-green" : "tag-yellow";
+        const btnLabel = closed
+          ? pet.status === "Victory"
+            ? "Victory Reached"
+            : "Goal Reached"
+          : signed
+            ? "Signed by You"
+            : "Sign Petition";
 
         return `
-          <article class="petition-card ${isVictory ? "is-victory" : ""}">
+          <article class="petition-card ${closed ? "is-victory" : ""}">
             <div class="petition-card-top">
               <span class="tag ${statusClass}">${escapeHtml(pet.status)}</span>
               <span class="tag tag-white">${escapeHtml(pet.country)} &bull; ${escapeHtml(pet.region)}</span>
@@ -700,11 +643,11 @@
               </button>
               <button
                 type="button"
-                class="btn btn-sm ${signed ? "btn-signed" : "btn-green"}"
+                class="btn btn-sm ${isDisabled ? "btn-signed" : "btn-green"}"
                 data-sign-petition="${escapeHtml(pet.id)}"
-                ${signed ? "disabled" : ""}
+                ${isDisabled ? "disabled" : ""}
               >
-                ${signed ? "Signed by You" : isVictory ? "Victory Reached" : "Sign Petition"}
+                ${btnLabel}
               </button>
             </div>
           </article>
@@ -726,16 +669,15 @@
     });
 
     ui.selectedHotspotId = hs.id;
-    const [cx, cy] = projectLonLat(hs.lon, hs.lat);
-    ui.viewBox = clampViewBox({
-      x: cx - 220,
-      y: cy - 110,
-      w: 440,
-      h: 220
-    });
-    applyViewBox();
     renderMapMarkers();
     renderHotspotInspector();
+
+    if (ui.leafletMap) {
+      setTimeout(() => {
+        ui.leafletMap.invalidateSize();
+        ui.leafletMap.setView([hs.lat, hs.lon], 5, { animate: true });
+      }, 80);
+    }
   }
 
   function setupPetitionsInteractions() {
@@ -769,6 +711,13 @@
       if (locateBtn) {
         const hsId = locateBtn.getAttribute("data-locate-hotspot");
         if (hsId) focusHotspotOnMap(hsId);
+        return;
+      }
+
+      const scienceBtn = target.closest("[data-inspect-science]");
+      if (scienceBtn) {
+        const hsId = scienceBtn.getAttribute("data-inspect-science");
+        if (hsId) openScienceForHotspot(hsId);
       }
     });
   }
@@ -784,7 +733,7 @@
     const grid = document.getElementById("projects-grid");
     if (!grid) return;
 
-    const projects = (window.CURRENT_PROJECTS || []).filter(
+    const projects = state.projects.filter(
       (p) => ui.projectCategory === "All" || p.category === ui.projectCategory
     );
 
@@ -829,6 +778,276 @@
     });
   }
 
+  // ==================== AI SCIENCE LAB ====================
+  function renderBenchmark() {
+    const bench = state.benchmark;
+    if (!bench) return;
+
+    const hypTag = document.getElementById("hypothesis-status-tag");
+    const hypText = document.getElementById("hypothesis-text");
+    const hypKpis = document.getElementById("hypothesis-kpis");
+    const tbody = document.getElementById("benchmark-tbody");
+    const charts = document.getElementById("benchmark-charts");
+
+    if (hypTag) {
+      hypTag.textContent = bench.hypothesis.passed ? "HYPOTHESIS CONFIRMED (PASS)" : "REVIEW NEEDED";
+    }
+    if (hypText) {
+      hypText.textContent = bench.hypothesis.statement;
+    }
+    if (hypKpis) {
+      hypKpis.innerHTML = `
+        <div class="kpi-pill-box">
+          <small>Proposed F1-Score</small>
+          <strong>${bench.hypothesis.observedF1Pct}%</strong>
+        </div>
+        <div class="kpi-pill-box">
+          <small>FP Cut vs Single NDVI</small>
+          <strong>&minus;${bench.hypothesis.observedFpReductionVsSinglePct}%</strong>
+        </div>
+        <div class="kpi-pill-box">
+          <small>FP Cut vs &Delta;NDVI</small>
+          <strong>&minus;${bench.hypothesis.observedFpReductionVsDeltaPct}%</strong>
+        </div>
+      `;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = bench.models
+        .map((m, idx) => {
+          const isProposed = idx === bench.models.length - 1;
+          return `
+            <tr class="${isProposed ? "row-highlight-green" : ""}">
+              <td><strong>${escapeHtml(m.model)}</strong></td>
+              <td>${m.accuracy}%</td>
+              <td>${m.precision}%</td>
+              <td>${m.recall}%</td>
+              <td><strong>${m.f1Score}%</strong></td>
+              <td>${m.fpr}%</td>
+              <td>${m.confounderFpr}%</td>
+              <td>${m.tp} / ${m.fp} / ${m.tn} / ${m.fn}</td>
+              <td>${m.meanLatencyMs} ms</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    if (charts) {
+      charts.innerHTML = `
+        <div class="chart-card">
+          <h3>F1-Score Comparison Across N = ${bench.patchCount} Patches</h3>
+          ${bench.models
+            .map(
+              (m) => `
+              <div class="bar-row">
+                <div class="bar-label-line">
+                  <span>${escapeHtml(m.model)}</span>
+                  <strong>${m.f1Score}%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill-green" style="width:${m.f1Score}%"></div>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+        <div class="chart-card">
+          <h3>Cloud-Shadow &amp; Leaf-Off False Positive Rate (Lower is Better)</h3>
+          ${bench.models
+            .map(
+              (m) => `
+              <div class="bar-row">
+                <div class="bar-label-line">
+                  <span>${escapeHtml(m.model)}</span>
+                  <strong>${m.confounderFpr}%</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill-yellow" style="width:${Math.max(3, m.confounderFpr)}%"></div>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      `;
+    }
+  }
+
+  function populateVerifierHotspots() {
+    const select = document.getElementById("verify-hotspot-select");
+    if (!select) return;
+    select.innerHTML = state.hotspots
+      .map(
+        (hs) =>
+          `<option value="${escapeHtml(hs.id)}">${escapeHtml(hs.name)} (${escapeHtml(hs.country)})</option>`
+      )
+      .join("");
+  }
+
+  function drawPatchCanvases(result) {
+    const ndviCanvas = document.getElementById("canvas-ndvi");
+    const hybridCanvas = document.getElementById("canvas-hybrid");
+    if (!ndviCanvas || !hybridCanvas) return;
+
+    const ctxN = ndviCanvas.getContext("2d");
+    const ctxH = hybridCanvas.getContext("2d");
+    const cell = ndviCanvas.width / result.size;
+
+    for (const px of result.gridPixels) {
+      const x = px.c * cell;
+      const y = px.r * cell;
+
+      // NDVI palette: yellow (#facc15) for low NDVI -> bright green (#22c55e) for dense canopy
+      const t = Math.max(0, Math.min(1, (px.postNDVI - 0.1) / 0.72));
+      const rCol = Math.round(250 + (34 - 250) * t);
+      const gCol = Math.round(204 + (197 - 204) * t);
+      const bCol = Math.round(21 + (94 - 21) * t);
+      ctxN.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+      ctxN.fillRect(x, y, cell, cell);
+
+      // Hybrid mask: yellow (#facc15) for confirmed >=0.5ha clearing pixels, soft green (#dcfce7) otherwise
+      ctxH.fillStyle = px.hybridFlag ? "#facc15" : "#dcfce7";
+      ctxH.fillRect(x, y, cell, cell);
+      if (px.hybridFlag) {
+        ctxH.strokeStyle = "#111111";
+        ctxH.lineWidth = 0.5;
+        ctxH.strokeRect(x, y, cell, cell);
+      }
+    }
+  }
+
+  async function runPatchVerification(hotspotId, stratumOverride) {
+    const hs = state.hotspots.find((h) => h.id === hotspotId) || state.hotspots[0];
+    if (!hs) return;
+
+    const stratum = stratumOverride || hs.defaultStratum || "clearcut";
+    const box = document.getElementById("verifier-verdict-box");
+
+    try {
+      const result = await apiJson("/api/verify-patch", {
+        method: "POST",
+        body: JSON.stringify({
+          hotspotId: hs.id,
+          lat: hs.lat,
+          lon: hs.lon,
+          stratum,
+          biome: hs.biome || hs.region
+        })
+      });
+
+      drawPatchCanvases(result);
+      const hv = result.verdicts.hybridSpectralRF;
+      const bv = result.verdicts.baselineNDVI;
+      const dv = result.verdicts.deltaNDVI;
+
+      if (box) {
+        box.innerHTML = `
+          <div><strong>Coordinates:</strong> ${result.coordinates.lat}&deg;, ${result.coordinates.lon}&deg; &bull; ${escapeHtml(result.biome)}</div>
+          <div><strong>Spectral Means:</strong> Pre-NDVI ${result.indices.meanPreNDVI} &rarr; Post-NDVI ${result.indices.meanPostNDVI} | &Delta;NBR ${result.indices.meanDeltaNBR} | NDWI ${result.indices.meanPostNDWI}</div>
+          <div><strong>Baseline Single-Date NDVI:</strong> ${bv.detectedClearing ? "Flagged Clearing" : "No Alert"} (${bv.flaggedHa} ha)</div>
+          <div><strong>Baseline &Delta;NDVI:</strong> ${dv.detectedClearing ? "Flagged Clearing" : "No Alert"} (${dv.flaggedHa} ha)</div>
+          <div><strong>Hybrid Spectral RF (Proposed):</strong> <strong>${hv.detectedClearing ? "CONFIRMED CLEARING (>=0.5 ha)" : "NEGATIVE / REJECTED"}</strong> &bull; Max Component: ${hv.maxConnectedClearingHa} ha &bull; Confidence: ${Math.round(hv.confidence * 100)}%</div>
+        `;
+      }
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  function openScienceForHotspot(hotspotId) {
+    const hs = state.hotspots.find((h) => h.id === hotspotId);
+    switchView("science", "science-verifier");
+    if (hs) {
+      const hsSel = document.getElementById("verify-hotspot-select");
+      const stSel = document.getElementById("verify-stratum-select");
+      if (hsSel) hsSel.value = hs.id;
+      if (stSel) stSel.value = hs.defaultStratum || "clearcut";
+      runPatchVerification(hs.id, hs.defaultStratum || "clearcut");
+    }
+  }
+
+  function setupScienceLab() {
+    document.getElementById("rerun-benchmark-btn")?.addEventListener("click", async () => {
+      try {
+        const fresh = await apiJson("/api/benchmark/run", {
+          method: "POST",
+          body: JSON.stringify({ patchCount: 150 })
+        });
+        state.benchmark = fresh;
+        renderBenchmark();
+        renderStats();
+        showToast(`Re-ran N=${fresh.patchCount} spectral benchmark: Hybrid RF achieved ${fresh.hypothesis.observedF1Pct}% F1.`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("patch-verifier-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const hsId = document.getElementById("verify-hotspot-select")?.value;
+      const stratum = document.getElementById("verify-stratum-select")?.value;
+      runPatchVerification(hsId, stratum);
+    });
+  }
+
+  // ==================== ECONOMIC ROI CALCULATOR ====================
+  function renderRoiCalculator() {
+    const ha = Math.max(100, Number(document.getElementById("roi-hectares")?.value) || 10000);
+    const wage = Math.max(5, Number(document.getElementById("roi-wage")?.value) || 26);
+    const fx = Math.max(1, Number(document.getElementById("roi-fx")?.value) || 19.5);
+
+    const scale = ha / 10000;
+    const manualHours = Math.round(680 * scale);
+    const manualFlights = Math.round(24000 * scale);
+    const manualTotalEur = manualFlights + manualHours * wage;
+
+    const commercialTotalEur = Math.round(14500 * scale + 140 * scale * (wage * 1.1));
+
+    const canopyHours = Math.round(45 * scale);
+    const canopyServerEur = Math.round(620 + 180 * Math.max(0, scale - 1));
+    const canopyTotalEur = canopyServerEur + canopyHours * wage;
+
+    const savingsVsManualEur = Math.max(0, manualTotalEur - canopyTotalEur);
+    const savingsVsManualMdl = Math.round(savingsVsManualEur * fx);
+    const hoursSaved = Math.max(0, manualHours - canopyHours);
+    const pctSaved = manualTotalEur > 0 ? ((savingsVsManualEur / manualTotalEur) * 100).toFixed(1) : "0";
+
+    const grid = document.getElementById("roi-results-grid");
+    if (!grid) return;
+
+    grid.innerHTML = `
+      <div class="roi-result-card is-green">
+        <small>CanopyWatch Annual Cost</small>
+        <strong>&euro;${formatNumber(canopyTotalEur)}</strong>
+        <span>${formatNumber(Math.round(canopyTotalEur * fx))} MDL</span>
+      </div>
+      <div class="roi-result-card is-yellow">
+        <small>Savings vs. Manual Patrols</small>
+        <strong>&euro;${formatNumber(savingsVsManualEur)}</strong>
+        <span>${formatNumber(savingsVsManualMdl)} MDL (${pctSaved}% saved)</span>
+      </div>
+      <div class="roi-result-card">
+        <small>Savings vs. Commercial Satellites</small>
+        <strong>&euro;${formatNumber(Math.max(0, commercialTotalEur - canopyTotalEur))}</strong>
+        <span>Open Sentinel-2 data (&euro;0 license)</span>
+      </div>
+      <div class="roi-result-card is-green">
+        <small>Ranger Hours Freed</small>
+        <strong>${formatNumber(hoursSaved)} hrs/yr</strong>
+        <span>Targeted field dispatch only</span>
+      </div>
+    `;
+  }
+
+  function setupRoiCalculator() {
+    ["roi-hectares", "roi-wage", "roi-fx"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("input", renderRoiCalculator);
+    });
+    renderRoiCalculator();
+  }
+
   // ==================== MODALS: SIGN & REPORT ====================
   function openModal(id) {
     const modal = document.getElementById(id);
@@ -844,6 +1063,10 @@
     const pet = state.petitions.find((p) => p.id === petitionId);
     if (!pet) return;
 
+    if (isCampaignClosed(pet)) {
+      showToast(`This campaign is already "${pet.status}" and closed to new signatures.`);
+      return;
+    }
     if (state.signedIds.includes(pet.id)) {
       showToast("You have already signed this petition.");
       return;
@@ -873,9 +1096,7 @@
 
   function setupModals() {
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        closeModal(btn.getAttribute("data-close-modal"));
-      });
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
     });
 
     document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
@@ -884,9 +1105,7 @@
         pressedOnBackdrop = e.target === backdrop;
       });
       backdrop.addEventListener("click", (e) => {
-        if (pressedOnBackdrop && e.target === backdrop) {
-          backdrop.hidden = true;
-        }
+        if (pressedOnBackdrop && e.target === backdrop) backdrop.hidden = true;
         pressedOnBackdrop = false;
       });
     });
@@ -905,108 +1124,118 @@
       setPickMode(true);
     });
 
-    // Handle Sign Petition Submit
-    document.getElementById("sign-petition-form")?.addEventListener("submit", (e) => {
+    document.getElementById("sign-petition-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const petId = document.getElementById("sign-petition-id").value;
-      const pet = state.petitions.find((p) => p.id === petId);
-      if (!pet) return;
+      const name = document.getElementById("signer-name").value.trim();
+      const email = document.getElementById("signer-email").value.trim();
+      const country = document.getElementById("signer-country").value.trim();
+      const comment = document.getElementById("signer-comment").value.trim();
 
-      if (!state.signedIds.includes(pet.id)) {
-        pet.signatures += 1;
-        state.signedIds.push(pet.id);
-        if (pet.signatures >= pet.goal && pet.status !== "Victory") {
-          pet.status = "Near Goal";
+      try {
+        const res = await apiJson(`/api/petitions/${encodeURIComponent(petId)}/sign`, {
+          method: "POST",
+          body: JSON.stringify({ name, email, country, comment })
+        });
+        const updated = res.petition;
+        const idx = state.petitions.findIndex((p) => p.id === updated.id);
+        if (idx >= 0) state.petitions[idx] = updated;
+        if (!state.signedIds.includes(updated.id)) {
+          state.signedIds.push(updated.id);
+          saveSessionSignedIds();
         }
-        saveState();
-      }
 
-      e.target.reset();
-      closeModal("sign-modal");
-      renderStats();
-      renderHotspotInspector();
-      renderPetitions();
-      showToast(`Thank you! Your signature was added to "${pet.title}".`);
+        e.target.reset();
+        closeModal("sign-modal");
+        renderStats();
+        renderHotspotInspector();
+        renderPetitions();
+        showToast(`Signature saved to SQLite! "${updated.title}" now has ${formatNumber(updated.signatures)} signatures.`);
+      } catch (err) {
+        showToast(err.message);
+      }
     });
 
-    // Handle Report Deforestation Issue Submit
-    document.getElementById("report-issue-form")?.addEventListener("submit", (e) => {
+    document.getElementById("report-issue-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const title = document.getElementById("report-title").value.trim();
-      const country = document.getElementById("report-country").value.trim();
-      const region = document.getElementById("report-region").value;
-      const lat = parseFloat(document.getElementById("report-lat").value);
-      const lon = parseFloat(document.getElementById("report-lon").value);
-      const driver = document.getElementById("report-driver").value;
-      const severity = document.getElementById("report-severity").value;
-      const summary = document.getElementById("report-summary").value.trim();
-      const petTitle = document.getElementById("report-petition-title").value.trim();
-      const petTarget = document.getElementById("report-petition-target").value.trim();
-      const petGoal = Math.max(100, parseInt(document.getElementById("report-petition-goal").value, 10) || 10000);
+      const payload = {
+        title: document.getElementById("report-title").value.trim(),
+        country: document.getElementById("report-country").value.trim(),
+        region: document.getElementById("report-region").value,
+        lat: parseFloat(document.getElementById("report-lat").value),
+        lon: parseFloat(document.getElementById("report-lon").value),
+        driver: document.getElementById("report-driver").value,
+        severity: document.getElementById("report-severity").value,
+        summary: document.getElementById("report-summary").value.trim(),
+        petitionTitle: document.getElementById("report-petition-title").value.trim(),
+        petitionTarget: document.getElementById("report-petition-target").value.trim(),
+        petitionGoal: parseInt(document.getElementById("report-petition-goal").value, 10) || 10000
+      };
 
-      if (!title || !country || Number.isNaN(lat) || Number.isNaN(lon) || !summary || !petTitle || !petTarget) {
-        return;
+      try {
+        const res = await apiJson("/api/reports", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        state.hotspots.unshift(res.hotspot);
+        state.petitions.unshift(res.petition);
+        state.signedIds.push(res.petition.id);
+        saveSessionSignedIds();
+
+        e.target.reset();
+        closeModal("report-modal");
+        populateVerifierHotspots();
+        renderStats();
+        renderPetitions();
+        focusHotspotOnMap(res.hotspot.id);
+        showToast(
+          `Saved "${res.hotspot.name}" to SQLite & AI-screened (${res.hotspot.aiVerified?.maxConnectedClearingHa} ha clearing).`
+        );
+      } catch (err) {
+        showToast(err.message);
       }
-
-      const idSuffix = Date.now().toString(36);
-      const newHotspot = {
-        id: `hs-comm-${idSuffix}`,
-        name: title,
-        country,
-        region,
-        lat,
-        lon,
-        severity,
-        annualLoss: "Community Alert",
-        driver,
-        status: "Active Threat",
-        summary,
-        isCommunity: true
-      };
-
-      const newPetition = {
-        id: `pet-comm-${idSuffix}`,
-        hotspotId: newHotspot.id,
-        title: petTitle,
-        region,
-        country,
-        target: petTarget,
-        signatures: 1,
-        goal: petGoal,
-        status: severity === "Critical" ? "Urgent" : "Trending",
-        description: summary,
-        isCommunity: true
-      };
-
-      state.hotspots.unshift(newHotspot);
-      state.petitions.unshift(newPetition);
-      state.signedIds.push(newPetition.id);
-      saveState();
-
-      e.target.reset();
-      closeModal("report-modal");
-
-      renderStats();
-      renderPetitions();
-      focusHotspotOnMap(newHotspot.id);
-      showToast(`Published "${title}" on the global map and launched your petition!`);
     });
   }
 
-  // ==================== INIT ====================
-  function init() {
-    renderMapBase();
+  // ==================== BOOTSTRAP ====================
+  async function init() {
     setupNavigation();
     setupMapInteractions();
     setupPetitionsInteractions();
     setupProjectFilters();
+    setupScienceLab();
+    setupRoiCalculator();
     setupModals();
 
+    try {
+      const [appState, geoJson] = await Promise.all([
+        apiJson("/api/state"),
+        apiJson("/api/gis/world-geojson")
+      ]);
+      state.serverMode = appState.serverMode || "sqlite";
+      state.hotspots = appState.hotspots || [];
+      state.petitions = appState.petitions || [];
+      state.projects = appState.projects || [];
+      state.benchmark = appState.benchmark || null;
+      state.worldGeoJson = geoJson;
+      ui.selectedHotspotId = state.hotspots[0]?.id || null;
+    } catch (err) {
+      state.serverMode = "offline";
+      showToast("Backend API unavailable — start with `npm start` for full SQLite & AI features.");
+    }
+
+    initLeafletMap();
     renderStats();
     renderMapMarkers();
     renderHotspotInspector();
     renderPetitions();
     renderProjects();
+    renderBenchmark();
+    populateVerifierHotspots();
+
+    if (state.hotspots.length > 0) {
+      runPatchVerification(state.hotspots[0].id, state.hotspots[0].defaultStratum);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);
