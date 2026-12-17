@@ -173,7 +173,7 @@ textarea {
   list-style: none;
   margin: 0;
   padding: 0;
-  gap: 0.35rem;
+  gap: 0.2rem;
 }
 
 .nav-item {
@@ -183,13 +183,14 @@ textarea {
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   background: transparent;
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 0.45rem 0.85rem;
-  font-size: 0.95rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.88rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -446,7 +447,7 @@ textarea {
   font-size: 1.1rem;
 }
 
-.status-dot {
+.status-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -458,7 +459,7 @@ textarea {
   border-radius: 999px;
 }
 
-.status-dot::before {
+.status-badge::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -692,78 +693,67 @@ textarea {
   font-size: 0.88rem;
 }
 
-.svg-map-wrapper {
+.leaflet-map-wrapper {
   position: relative;
   border: 2px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--white);
   overflow: hidden;
-  aspect-ratio: 2 / 1;
-  cursor: grab;
-  user-select: none;
+  height: 430px;
 }
 
-.svg-map-wrapper.is-dragging {
-  cursor: grabbing;
+.leaflet-map-wrapper.is-picking #leaflet-map {
+  cursor: crosshair !important;
 }
 
-.svg-map-wrapper.is-picking {
-  cursor: crosshair;
-}
-
-#world-map-svg {
+#leaflet-map {
   width: 100%;
   height: 100%;
-  display: block;
+  background: var(--white);
+  z-index: 1;
 }
 
-.land-shape {
-  fill: var(--green-100);
-  stroke: var(--green-600);
-  stroke-width: 1.1;
-  transition: fill 0.15s ease;
+.layer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
-.land-shape:hover {
-  fill: var(--green-300);
+.pill-xs {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
 }
 
-.grid-line {
-  stroke: #e5efe7;
-  stroke-width: 0.7;
-  stroke-dasharray: 3 3;
+.leaflet-control-zoom a {
+  color: var(--black) !important;
+  border-color: var(--border) !important;
+  font-weight: 800 !important;
 }
 
-.equator-line {
-  stroke: #cbe4d0;
-  stroke-width: 1;
+.leaflet-popup-content-wrapper {
+  border: 2px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-sm) !important;
+  color: var(--black) !important;
 }
 
-.map-pin {
-  cursor: pointer;
-}
-
-.map-pin circle.pin-ring {
-  transition: r 0.15s ease, stroke-width 0.15s ease;
-}
-
-.map-pin:hover circle.pin-core,
-.map-pin.is-selected circle.pin-core {
-  stroke-width: 2.6;
-}
-
-.map-tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: var(--yellow-200);
-  border: 2px solid var(--border);
+.citation-box {
+  background: var(--green-50);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.4rem 0.65rem;
+  padding: 0.55rem 0.7rem;
   font-size: 0.8rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-sm);
-  z-index: 10;
-  max-width: 220px;
+}
+
+.ai-badge-box {
+  background: var(--yellow-100);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
 .map-footer-note {
@@ -1217,6 +1207,314 @@ textarea {
   font-size: 1.7rem;
 }
 
+/* ==================== AI SCIENCE LAB & ECONOMIC ROI ==================== */
+.science-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.science-card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.science-card-yellow {
+  background: var(--yellow-50);
+}
+
+.science-card-green {
+  background: var(--green-50);
+}
+
+.science-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hypothesis-quote {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.hypothesis-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.kpi-pill-box {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+}
+
+.kpi-pill-box small {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.kpi-pill-box strong {
+  font-size: 1.15rem;
+}
+
+.formula-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.science-block {
+  margin-top: 2rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.5rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1.5px solid var(--border-subtle);
+  text-align: left;
+}
+
+.data-table thead th {
+  background: var(--yellow-200);
+  border-bottom: 2px solid var(--border);
+  font-weight: 800;
+}
+
+.row-highlight-green {
+  background: var(--green-100);
+}
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+
+.chart-card {
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-card h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+}
+
+.bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+
+.bar-label-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.bar-track {
+  height: 16px;
+  background: var(--off-white);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill-green {
+  height: 100%;
+  background: var(--green-400);
+  border-right: 1.5px solid var(--border);
+}
+
+.bar-fill-yellow {
+  height: 100%;
+  background: var(--yellow-400);
+  border-right: 1.5px solid var(--border);
+}
+
+.verifier-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.verifier-controls {
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.verifier-verdict-box {
+  background: var(--green-50);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.heatmap-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.heatmap-card {
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.heatmap-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.heatmap-card canvas {
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  image-rendering: pixelated;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+}
+
+.roi-calculator-box {
+  background: var(--yellow-50);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.roi-calculator-box h2 {
+  margin: 0 0 0.35rem;
+}
+
+.roi-calculator-box p {
+  margin: 0 0 1rem;
+}
+
+.roi-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.roi-results-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.85rem;
+}
+
+.roi-result-card {
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.roi-result-card.is-green {
+  background: var(--green-100);
+}
+
+.roi-result-card.is-yellow {
+  background: var(--yellow-200);
+}
+
+.roi-result-card strong {
+  font-size: 1.4rem;
+}
+
+.arch-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.arch-node {
+  background: var(--white);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.85rem;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.88rem;
+}
+
+.arch-node-yellow {
+  background: var(--yellow-200);
+}
+
+.arch-node-green {
+  background: var(--green-300);
+}
+
+.arch-arrow {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 /* ==================== FOOTER ==================== */
 .site-footer {
   background: var(--green-50);
@@ -1263,6 +1561,34 @@ textarea {
   display: none;
 }
 
+.science-subgrid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.small-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+.regional-refs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.privacy-notice {
+  background: var(--green-50);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .modal-card {
   width: min(540px, 100%);
   max-height: 92vh;
@@ -1271,7 +1597,7 @@ textarea {
   border: 2px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: 0 8px 0 var(--border);
-  padding: 1.4rem;
+  padding: 1.15rem 1.3rem;
 }
 
 .modal-card-wide {
@@ -1444,7 +1770,16 @@ textarea {
   .projects-grid,
   .help-cards-grid,
   .about-grid,
-  .impact-strip {
+  .impact-strip,
+  .science-grid,
+  .chart-pair,
+  .verifier-grid,
+  .heatmap-pair,
+  .roi-inputs-grid,
+  .roi-results-grid,
+  .hypothesis-kpi-row,
+  .science-subgrid,
+  .regional-refs-grid {
     grid-template-columns: 1fr;
   }
 }

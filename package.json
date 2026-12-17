@@ -1,0 +1,25 @@
+{
+  "name": "canopy-watch",
+  "version": "2.0.0",
+  "description": "CanopyWatch: AI-Assisted Sentinel-2 Deforestation Verification, Global GIS Map, Petitions Hub & Economic ROI Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "benchmark": "node engine/run_benchmark.js",
+    "test": "node --test tests/app.test.js"
+  },
+  "keywords": [
+    "deforestation",
+    "sentinel-2",
+    "remote-sensing",
+    "leaflet",
+    "sqlite",
+    "environmental-conservation",
+    "moldsef",
+    "infomatrix"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "leaflet": "^1.9.4"
+  }
+}
